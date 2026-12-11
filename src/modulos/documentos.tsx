@@ -8,7 +8,6 @@ import { formatarReais } from '../dominio/dinheiro'
 import { DESTINO, ESQUEMA_MULTA, INDICACAO, despesaDaMulta, rotuloDe, tituloMulta, type Multa } from '../dominio/multas'
 import { despesaDaOrigem, sincronizarDespesa } from '../dominio/registroModulo'
 import { criarRegistro } from '../dominio/registros'
-import { nomeVeiculo } from '../dominio/veiculos'
 import { textoDias, nivelPorDias } from '../dominio/alertas'
 import {
   ESQUEMA_VENCIMENTO,
@@ -20,11 +19,8 @@ import {
 } from '../dominio/vencimentos'
 import { link, substituirPor } from '../rotas'
 import type { CtxRegistro, DefinicaoRegistro } from './definicao'
-
-export function nomeCarro(ctx: CtxRegistro, id?: string): string {
-  const v = ctx.veiculos.find((x) => x.id === id)
-  return v ? nomeVeiculo(v) : ''
-}
+import { nomeCarro, sugerirMotorista } from './util'
+export { nomeCarro }
 
 function alvoVencimento(v: Vencimento, ctx: CtxRegistro): string {
   if (v.motoristaId) return ctx.motoristas.find((m) => m.id === v.motoristaId)?.nome ?? 'motorista'
@@ -180,6 +176,7 @@ export const MULTAS: DefinicaoRegistro<Multa> = {
   doQue: (m, ctx) => `multa ${m.autoInfracao ? `${m.autoInfracao} ` : ''}do ${nomeCarro(ctx, m.veiculoId)} (${formatarDataHoraLocal(m.dataHora)})`,
   ordenar: (a, b) => b.dataHora.localeCompare(a.dataHora),
   inicial: () => ({ indicacao: 'pendente', destino: 'a-definir' }),
+  sugestao: (f, ctx) => sugerirMotorista('dataHora')(f, ctx),
   veiculoDe: (m) => m.veiculoId,
   motoristaDe: (m) => m.motoristaId,
   anexos: { titulo: 'Notificação e comprovantes', vazio: 'Anexe a foto da notificação.', perguntarNome: 'Nome (ex.: Notificação, Comprovante)', camera: false },

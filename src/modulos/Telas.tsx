@@ -10,7 +10,7 @@ import { formatarData, formatarDataHora, formatarDataHoraLocal, hojeSaoPaulo } f
 import type { Despesa } from '../dominio/despesas'
 import { formatarReais } from '../dominio/dinheiro'
 import { campoVisivel, formVazio, formatarTelefone, lerForm, mesclarComEsquema, opcoesDe, paraForm, type CampoEsquema, type ErrosGenericos, type FormGenerico } from '../dominio/esquema'
-import type { Motorista } from '../dominio/motoristas'
+import { formatarCpf, type Motorista } from '../dominio/motoristas'
 import { cancelarRegistro, reativarRegistro, type RegistroModulo } from '../dominio/registroModulo'
 import { criarRegistro } from '../dominio/registros'
 import { agoraIso } from '../dominio/datas'
@@ -152,8 +152,9 @@ export function FormRegistro<T extends RegistroModulo>({
     evento.preventDefault()
     if (!config.usuario) return
     const lido = lerForm(def.esquema, f)
-    if (!lido.ok) {
-      setErros(lido.erros)
+    const extras = lido.ok && def.validar ? def.validar(lido.dados) : {}
+    if (!lido.ok || Object.keys(extras).length) {
+      setErros(lido.ok ? extras : lido.erros)
       setErroGeral({ titulo: 'Confira os campos destacados.' })
       requestAnimationFrame(() => document.querySelector('[aria-invalid="true"]')?.scrollIntoView({ block: 'center' }))
       return
@@ -179,6 +180,18 @@ export function FormRegistro<T extends RegistroModulo>({
   return (
     <form onSubmit={enviar} className="space-y-4" noValidate>
       {def.ajuda && <p className="text-sm text-slate-500 dark:text-slate-400">{def.ajuda}</p>}
+      {(() => {
+        const s = def.sugestao?.(f, ctx)
+        if (!s || f[s.chave]) return null
+        return (
+          <Aviso tipo="info">
+            <p>{s.texto}</p>
+            <button type="button" className="botao-secundario mt-2 w-full" onClick={() => setForm((a) => (a ? { ...a, [s.chave]: s.valor } : a))}>
+              Usar sugestão
+            </button>
+          </Aviso>
+        )
+      })()}
       <section className="cartao">
         <FormEsquema
           esquema={def.esquema}
@@ -223,6 +236,8 @@ function valorCampo(c: CampoEsquema, v: unknown, ctx: CtxRegistro): string | nul
       return ctx.motoristas.find((m) => m.id === v)?.nome ?? 'motorista não encontrado'
     case 'telefone':
       return formatarTelefone(v as string)
+    case 'cpf':
+      return formatarCpf(v as string)
     default:
       return String(v)
   }

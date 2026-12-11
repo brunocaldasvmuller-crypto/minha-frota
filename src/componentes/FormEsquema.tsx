@@ -49,6 +49,8 @@ function CampoDoEsquema({
       return <CampoNumero {...comum} placeholder={c.placeholder} />
     case 'decimal':
       return <CampoTexto {...comum} inputMode="decimal" placeholder={c.placeholder} />
+    case 'cpf':
+      return <CampoTexto {...comum} inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" />
     case 'telefone':
       return <CampoTexto {...comum} type="tel" inputMode="tel" autoComplete="off" placeholder={c.placeholder ?? '(11) 91234-5678'} />
     case 'area':

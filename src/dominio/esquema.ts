@@ -4,6 +4,7 @@
  */
 import { centavosParaTexto, lerReais } from './dinheiro'
 import { dataValida } from './datas'
+import { cpfValido } from './motoristas'
 
 export type TipoCampo =
   | 'texto'
@@ -18,6 +19,7 @@ export type TipoCampo =
   | 'carro'
   | 'motorista'
   | 'telefone'
+  | 'cpf'
 
 export interface Opcao {
   valor: string
@@ -120,6 +122,11 @@ function lerCampo(c: CampoEsquema, bruto: string): unknown {
     case 'telefone': {
       const d = t.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '')
       if (d.length < 10 || d.length > 11) throw new Error('Com DDD. Ex.: (11) 91234-5678')
+      return d
+    }
+    case 'cpf': {
+      const d = t.replace(/\D/g, '')
+      if (!cpfValido(d)) throw new Error('CPF inválido.')
       return d
     }
     default:

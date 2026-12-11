@@ -61,6 +61,10 @@ export interface DefinicaoRegistro<T extends RegistroModulo> {
   lancar?: { nome: string; descricao: string }
   /** Descrição no menu Mais */
   descricaoMenu: string
+  /** Validação além do esquema (ex.: CPF). */
+  validar?: (dados: Record<string, unknown>) => Record<string, string>
+  /** Sugestão de valor para um campo vazio (ex.: motorista pela data da multa). */
+  sugestao?: (form: Record<string, string>, ctx: CtxRegistro) => { chave: string; valor: string; texto: string } | null
   /** false = não aparece como seção na ficha do carro */
   naFichaDoCarro?: boolean
   /** telas extras: rota/<nome> */

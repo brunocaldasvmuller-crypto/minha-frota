@@ -28,7 +28,7 @@ import { ANGULOS, ESQUEMA_VISTORIA, TIPOS_VISTORIA, diferencasVistorias, fotosFe
 import type { Veiculo } from '../dominio/veiculos'
 import { link } from '../rotas'
 import type { CtxRegistro, DefinicaoRegistro } from './definicao'
-import { nomeCarro } from './documentos'
+import { nomeCarro } from './util'
 import { useCtxRegistro } from './Telas'
 
 /** Km estimado de um carro a partir de tudo que tem km (compra, leituras, OS, vistorias). */

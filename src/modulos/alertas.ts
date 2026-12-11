@@ -3,10 +3,11 @@ import { useColecao } from '../dados/hooks'
 import { ordenarAlertas, type AlertaApp } from '../dominio/alertas'
 import { alertasMultas, type Multa } from '../dominio/multas'
 import { alertasVencimentos, type Vencimento } from '../dominio/vencimentos'
-import { nomeCarro } from './documentos'
+import { nomeCarro } from './util'
 import { useCtxRegistro } from './Telas'
 import { alertasPlanos, type Plano } from '../dominio/manutencao'
 import { situacaoDoPlano } from './manutencao'
+import { alertasCnh } from '../dominio/motoristas'
 
 /** Alertas de todos os módulos ligados, para o Início. */
 export function useAlertas(): AlertaApp[] {
@@ -33,5 +34,6 @@ export function useAlertas(): AlertaApp[] {
       ),
     )
   }
+  if (ligado('motoristas')) alertas.push(...alertasCnh(ctx.motoristas, ctx.hoje))
   return ordenarAlertas(alertas)
 }
