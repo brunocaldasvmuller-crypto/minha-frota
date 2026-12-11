@@ -65,6 +65,8 @@ export interface DefinicaoRegistro<T extends RegistroModulo> {
   validar?: (dados: Record<string, unknown>) => Record<string, string>
   /** Sugestão de valor para um campo vazio (ex.: motorista pela data da multa). */
   sugestao?: (form: Record<string, string>, ctx: CtxRegistro) => { chave: string; valor: string; texto: string } | null
+  /** Atalhos extras na aba Lançar e no menu Mais (rotas do app). */
+  atalhos?: { lancar?: { nome: string; descricao: string; rota: string }[]; mais?: { nome: string; descricao: string; rota: string }[] }
   /** false = não aparece como seção na ficha do carro */
   naFichaDoCarro?: boolean
   /** telas extras: rota/<nome> */

@@ -116,8 +116,12 @@ export interface Contexto {
   relatorios: Relatorio[]
   despesas: Despesa[]
   hoje: string
-  /** Receita de aluguel direto por competência (Entrega 9). */
-  receitaDireta?: (veiculoId: string, p: Periodo) => number
+  /** Aluguel direto (contratos): receita por competência, dias alugados e recebimentos para o caixa. */
+  direto?: {
+    receita: (veiculoId: string, p: Periodo) => number
+    dias: (veiculoId: string, p: Periodo) => number
+    recebimentos: (veiculoId: string) => { data: string; valor: number }[]
+  }
 }
 
 export interface Indicadores {
@@ -151,6 +155,15 @@ export function depreciacaoNoPeriodo(v: Veiculo, p: Periodo, hoje: string): numb
   return porDia * sobreposicao(v.dataAquisicao, fimVida, p.inicio, fim)
 }
 
+/** Gestora: diárias ÷ 7 por semana com relatório. Direto: dias cobrados ÷ dias na frota. */
+function ocupacaoDoCarro(v: Veiculo, p: Periodo, hoje: string, diasGestora: number, semanas: number, diasDiretos: number): number | null {
+  if (v.administracao === 'direto' || (diasDiretos > 0 && semanas === 0)) {
+    const dias = diasNaFrota(v, p, hoje)
+    return dias ? Math.min(1, (diasGestora + diasDiretos) / dias) : null
+  }
+  return semanas ? Math.min(1, (diasGestora + diasDiretos) / (7 * semanas + diasDiretos)) : null
+}
+
 export function indicadoresCarro(v: Veiculo, p: Periodo, ctx: Contexto): Indicadores {
   const rels = relatoriosNoPeriodo(ctx.relatorios, p, ctx.hoje)
   let receitaGestora = 0
@@ -170,7 +183,11 @@ export function indicadoresCarro(v: Veiculo, p: Periodo, ctx: Contexto): Indicad
   }
   // Carro presente num relatório mesmo marcado como direto: a semana conta.
   const semanasDoCarro = Math.max(semanasComRelatorio, rels.filter((r) => r.itens.some((i) => i.veiculoId === v.id)).length)
-  const receita = receitaGestora + (ctx.receitaDireta?.(v.id, p) ?? 0)
+  // Aluguel direto conta só até hoje, como os relatórios.
+  const ateHoje = { ...p, fim: menorData(p.fim, ctx.hoje) }
+  const temDireto = ctx.direto && ateHoje.fim >= p.inicio
+  const receita = receitaGestora + (temDireto ? ctx.direto!.receita(v.id, ateHoje) : 0)
+  const diasDiretos = temDireto ? ctx.direto!.dias(v.id, ateHoje) : 0
   const despesasProprias = despesasNoPeriodo(v, p, ctx.despesas, ctx.veiculos, ctx.hoje)
   const resultado = receita - despesasProprias
   const depreciacao = depreciacaoNoPeriodo(v, p, ctx.hoje)
@@ -182,8 +199,8 @@ export function indicadoresCarro(v: Veiculo, p: Periodo, ctx: Contexto): Indicad
     despesasProprias,
     resultado,
     diasNaFrota: diasNaFrota(v, p, ctx.hoje),
-    diasAlugados,
-    ocupacao: semanasDoCarro ? Math.min(1, diasAlugados / (7 * semanasDoCarro)) : null,
+    diasAlugados: diasAlugados + diasDiretos,
+    ocupacao: ocupacaoDoCarro(v, p, ctx.hoje, diasAlugados, semanasDoCarro, diasDiretos),
     depreciacao,
     lucro: depreciacao === null ? null : resultado - depreciacao,
     semanasComRelatorio: semanasDoCarro,
@@ -268,6 +285,7 @@ export function movimentosDeCaixa(v: Veiculo, ctx: Contexto): Movimento[] {
     if (r.situacao === 'cancelado' || r.dataPagamento > ctx.hoje) continue
     for (const item of r.itens) if (item.veiculoId === v.id) movs.push({ data: r.dataPagamento, valor: item.liquido })
   }
+  for (const m of ctx.direto?.recebimentos(v.id) ?? []) if (m.data <= ctx.hoje) movs.push(m)
   if (v.situacao === 'vendido' && v.dataVenda && v.valorVenda !== undefined && v.dataVenda <= ctx.hoje) {
     movs.push({ data: v.dataVenda, valor: v.valorVenda })
   }

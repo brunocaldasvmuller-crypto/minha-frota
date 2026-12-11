@@ -23,6 +23,10 @@ export interface ConfigFrota extends RegistroBase {
   jurosDiaPercentual?: number
   /** Modelo do contrato com variáveis {{...}}. [CONFIRMAR COM ADVOGADO] */
   modeloContrato?: string
+  /** Nome do locador no contrato (fica só no repositório de dados, privado). */
+  nomeLocador?: string
+  /** Cidade que aparece na data do contrato. */
+  cidadeContrato?: string
 }
 
 export const TOLERANCIA_PADRAO = 1

@@ -37,7 +37,7 @@ export function formatarDataHora(iso: string): string {
   return formatoDataHora.format(new Date(iso))
 }
 
-function diasNoMes(ano: number, mes: number): number {
+export function diasNoMes(ano: number, mes: number): number {
   return new Date(Date.UTC(ano, mes, 0)).getUTCDate()
 }
 

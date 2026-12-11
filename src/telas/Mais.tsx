@@ -18,7 +18,10 @@ const FIM: Item[] = [{ caminho: 'mais/configuracoes', nome: 'Configurações', d
 
 export function Mais() {
   const { ligado } = useConfigFrota()
-  const modulos: Item[] = DEFINICOES.filter((d) => ligado(d.modulo)).map((d) => ({ caminho: d.rota, nome: d.plural, descricao: d.descricaoMenu }))
+  const modulos: Item[] = DEFINICOES.filter((d) => ligado(d.modulo)).flatMap((d) => [
+    { caminho: d.rota, nome: d.plural, descricao: d.descricaoMenu },
+    ...(d.atalhos?.mais ?? []).map((a) => ({ caminho: a.rota, nome: a.nome, descricao: a.descricao })),
+  ])
   return (
     <div className="space-y-4">
       <Lista itens={NUCLEO} />

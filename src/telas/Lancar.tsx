@@ -13,7 +13,10 @@ const FIM = [{ href: link('carros/novo'), nome: 'Cadastrar carro', descricao: 'D
 
 export function Lancar() {
   const { ligado } = useConfigFrota()
-  const modulos = DEFINICOES.filter((d) => d.lancar && ligado(d.modulo)).map((d) => ({ href: link(`${d.rota}/novo`), ...d.lancar! }))
+  const modulos = DEFINICOES.filter((d) => ligado(d.modulo)).flatMap((d) => [
+    ...(d.lancar ? [{ href: link(`${d.rota}/novo`), ...d.lancar }] : []),
+    ...(d.atalhos?.lancar ?? []).map((a) => ({ href: link(a.rota), nome: a.nome, descricao: a.descricao })),
+  ])
   return (
     <ul className="space-y-3">
       {[...ACOES, ...modulos, ...FIM].map((a) => (

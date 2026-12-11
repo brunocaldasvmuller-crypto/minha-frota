@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Aviso, AvisoErro } from '../componentes/Aviso'
 import { ModulosConfig } from '../componentes/ModulosConfig'
+import { ContratosConfig } from '../componentes/ContratosConfig'
+import { useConfigFrota } from '../dados/configFrota'
 import { useApp } from '../contexto'
 import { normalizarRepositorio } from '../dados/configuracao'
 import { explicarErro, type Explicacao } from '../dados/erros'
@@ -134,6 +136,7 @@ export function Configuracoes() {
       </div>
 
       {configurado && <ModulosConfig />}
+      {configurado && <ContratosNaConfig />}
 
       {config.token && (
         <div className="cartao space-y-2">
@@ -145,4 +148,9 @@ export function Configuracoes() {
       )}
     </>
   )
+}
+
+function ContratosNaConfig() {
+  const { ligado } = useConfigFrota()
+  return ligado('contratos') ? <ContratosConfig /> : null
 }

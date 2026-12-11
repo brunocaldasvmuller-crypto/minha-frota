@@ -8,10 +8,16 @@ import { useCtxRegistro } from './Telas'
 import { alertasPlanos, type Plano } from '../dominio/manutencao'
 import { situacaoDoPlano } from './manutencao'
 import { alertasCnh } from '../dominio/motoristas'
+import { alertasCobrancas, type Cobranca, type Contrato, type Pagamento } from '../dominio/contratos'
+import { TOLERANCIA_PADRAO } from '../dominio/modulos'
 
 /** Alertas de todos os módulos ligados, para o Início. */
 export function useAlertas(): AlertaApp[] {
-  const { ligado } = useConfigFrota()
+  const { ligado, config } = useConfigFrota()
+  const contratos = useColecao<Contrato>('contratos')
+  const cobrancas = useColecao<Cobranca>('cobrancas')
+  const pagamentos = useColecao<Pagamento>('pagamentos')
+  const contratosValidos = new Set(contratos.itens.filter((c) => c.situacao !== 'cancelado').map((c) => c.id))
   const ctx = useCtxRegistro()
   const vencimentos = useColecao<Vencimento>('vencimentos')
   const multas = useColecao<Multa>('multas')
@@ -35,5 +41,16 @@ export function useAlertas(): AlertaApp[] {
     )
   }
   if (ligado('motoristas')) alertas.push(...alertasCnh(ctx.motoristas, ctx.hoje))
+  if (ligado('contratos')) {
+    alertas.push(
+      ...alertasCobrancas(
+        cobrancas.itens.filter((c) => contratosValidos.has(c.contratoId)),
+        pagamentos.itens,
+        ctx.hoje,
+        config?.toleranciaDias ?? TOLERANCIA_PADRAO,
+        (id) => ctx.motoristas.find((m) => m.id === id)?.nome ?? 'Motorista',
+      ),
+    )
+  }
   return ordenarAlertas(alertas)
 }
