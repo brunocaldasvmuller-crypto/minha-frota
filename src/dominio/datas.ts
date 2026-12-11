@@ -90,3 +90,19 @@ const nomesDias = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 
 export function dataComDia(data: string): string {
   return `${nomesDias[diaDaSemana(data)]} ${formatarData(data)}`
 }
+
+/** Quantos dias de `inicio` até `fim`, contando os dois (0 se fim < inicio). */
+export function diasEntre(inicio: string, fim: string): number {
+  const [a1, m1, d1] = inicio.split('-').map(Number) as [number, number, number]
+  const [a2, m2, d2] = fim.split('-').map(Number) as [number, number, number]
+  const dias = Math.round((Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1)) / 86_400_000) + 1
+  return Math.max(0, dias)
+}
+
+export function menorData(a: string, b: string): string {
+  return a < b ? a : b
+}
+
+export function maiorData(a: string, b: string): string {
+  return a > b ? a : b
+}

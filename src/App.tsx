@@ -12,6 +12,7 @@ import { Lancar } from './telas/Lancar'
 import { Mais } from './telas/Mais'
 import { RelatorioDetalhe } from './telas/RelatorioDetalhe'
 import { RelatorioForm } from './telas/RelatorioForm'
+import { Resultado } from './telas/Resultado'
 import { RelatorioImportar } from './telas/RelatorioImportar'
 import { Relatorios } from './telas/Relatorios'
 
@@ -23,13 +24,17 @@ export default function App() {
   if (primeira === 'mais' && segunda === 'configuracoes') {
     return <Layout aba="mais" titulo="Configurações" voltar="mais"><Configuracoes /></Layout>
   }
-  if (primeira === 'mais') return <Layout aba="mais" titulo="Mais"><Mais /></Layout>
+  if (primeira === 'mais' && !segunda) return <Layout aba="mais" titulo="Mais"><Mais /></Layout>
   if (primeira === 'inicio' || !configurado) {
     return (
       <Layout aba={primeira === 'inicio' ? 'inicio' : 'mais'} titulo="Minha Frota">
         {primeira === 'inicio' ? <Inicio /> : <PrecisaConfigurar />}
       </Layout>
     )
+  }
+
+  if (primeira === 'mais' && segunda === 'resultado') {
+    return <Layout aba="mais" titulo="Resultado por período" voltar="mais"><Resultado tipoInicial={parametros.get('periodo')} /></Layout>
   }
 
   if (primeira === 'lancar') return <Layout aba="lancar" titulo="Lançar"><Lancar /></Layout>

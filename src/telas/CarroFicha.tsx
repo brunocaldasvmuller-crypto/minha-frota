@@ -1,8 +1,10 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Aviso, AvisoErro } from '../componentes/Aviso'
 import { Linha } from '../componentes/Campos'
+import { DesempenhoCarro } from '../componentes/DesempenhoCarro'
 import { FotoCarro } from '../componentes/FotoCarro'
 import { useApp } from '../contexto'
+import { useContextoIndicadores } from '../dados/contextoIndicadores'
 import { explicarErro, type Explicacao } from '../dados/erros'
 import { lembrarArquivo, useColecao } from '../dados/hooks'
 import { prepararArquivo } from '../dados/preparo'
@@ -21,6 +23,8 @@ export function CarroFicha({ id }: { id: string }) {
   const veiculos = useColecao<Veiculo>('veiculos')
   const despesas = useColecao<Despesa>('despesas')
   const relatorios = useColecao<Relatorio>('relatorios')
+  const { ctx } = useContextoIndicadores()
+  const [todasSemanas, setTodasSemanas] = useState(false)
   const [enviando, setEnviando] = useState<string | null>(null)
   const [erro, setErro] = useState<Explicacao | null>(null)
   const entradaFoto = useRef<HTMLInputElement>(null)
@@ -167,19 +171,21 @@ export function CarroFicha({ id }: { id: string }) {
         </section>
       )}
 
+      <DesempenhoCarro v={v} ctx={ctx} />
+
       <section className="cartao space-y-2">
         <h2 className="font-semibold">Semanas na gestora</h2>
         {semanas.length === 0 ? (
           <p className="text-slate-500 dark:text-slate-400">Nenhum relatório com este carro ainda.</p>
         ) : (
           <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-            {semanas.slice(0, 8).map((s) => (
+            {(todasSemanas ? semanas : semanas.slice(0, 8)).map((s) => (
               <li key={s.relatorioId}>
                 <a href={link(`relatorios/${s.relatorioId}`)} className="flex min-h-11 items-center justify-between gap-3 py-2">
                   <span>
                     {formatarData(s.dataPagamento)}
                     <span className="block text-xs text-slate-500 dark:text-slate-400">
-                      {s.item.diarias} diária(s) · semanal {formatarReais(s.item.valorSemanal)}
+                      {s.item.diarias} diária(s) · semanal {formatarReais(s.item.valorConsiderado ?? s.item.valorSemanal)}
                       {s.item.subtotalManutencoes ? ` · manut. ${formatarReais(s.item.subtotalManutencoes)}` : ''}
                     </span>
                   </span>
@@ -195,6 +201,11 @@ export function CarroFicha({ id }: { id: string }) {
               </li>
             ))}
           </ul>
+        )}
+        {semanas.length > 8 && !todasSemanas && (
+          <button type="button" className="botao-secundario w-full" onClick={() => setTodasSemanas(true)}>
+            Ver todas as {semanas.length} semanas
+          </button>
         )}
       </section>
 

@@ -1,6 +1,7 @@
 import { link } from '../rotas'
 
 const ITENS = [
+  { caminho: 'mais/resultado', nome: 'Resultado por período', descricao: 'Indicadores de cada carro e da frota, com exportação CSV' },
   { caminho: 'relatorios', nome: 'Relatórios lançados', descricao: 'Relatórios semanais da gestora' },
   { caminho: 'despesas', nome: 'Despesas', descricao: 'Todas as despesas próprias, mês a mês' },
   { caminho: 'mais/configuracoes', nome: 'Configurações', descricao: 'Nome, repositório de dados e token deste aparelho' },
