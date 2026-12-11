@@ -12,7 +12,3 @@ export interface RegistroBase {
   registrado_por: Usuario
 }
 
-/** Registro do teste de gravação da Entrega 0 (dados/testes.json). */
-export interface RegistroTeste extends RegistroBase {
-  texto: string
-}

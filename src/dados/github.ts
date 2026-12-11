@@ -52,9 +52,9 @@ function urlConteudo(conexao: Conexao, caminho: string): string {
   return `${API}/repos/${conexao.repositorio}/contents/${partes}`
 }
 
-/** Texto (UTF-8) → base64, aceitando acentos. */
-export function paraBase64(texto: string): string {
-  const bytes = new TextEncoder().encode(texto)
+/** Texto (UTF-8) ou bytes → base64, aceitando acentos. */
+export function paraBase64(conteudo: string | Uint8Array): string {
+  const bytes = typeof conteudo === 'string' ? new TextEncoder().encode(conteudo) : conteudo
   let binario = ''
   for (let i = 0; i < bytes.length; i += 0x8000) {
     binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
@@ -128,11 +128,11 @@ export async function lerArquivo(conexao: Conexao, caminho: string, fetchFn: Fet
   return { conteudo: deBase64(corpoBlob.content), sha: corpo.sha }
 }
 
-/** Cria ou substitui um arquivo. `sha` é o da última leitura (ausente se o arquivo não existia). Devolve o novo sha. */
+/** Cria ou substitui um arquivo (texto ou binário). `sha` é o da última leitura (ausente se o arquivo não existia). Devolve o novo sha. */
 export async function gravarArquivo(
   conexao: Conexao,
   caminho: string,
-  conteudo: string,
+  conteudo: string | Uint8Array,
   sha: string | null,
   mensagem: string,
   fetchFn: Fetch = fetch,
@@ -160,4 +160,13 @@ export async function testarRepositorio(conexao: Conexao, fetchFn: Fetch = fetch
   if (!resposta.ok) throw await erroDaResposta(resposta)
   const corpo = (await resposta.json()) as { full_name: string; private: boolean }
   return { nomeCompleto: corpo.full_name, privado: corpo.private }
+}
+
+/** Baixa um arquivo binário (foto, PDF) como Blob, até 100 MB. */
+export async function lerBinario(conexao: Conexao, caminho: string, fetchFn: Fetch = fetch): Promise<Blob> {
+  const resposta = await chamar(fetchFn, urlConteudo(conexao, caminho), {
+    headers: { ...cabecalhos(conexao), Accept: 'application/vnd.github.raw+json' },
+  })
+  if (!resposta.ok) throw await erroDaResposta(resposta)
+  return await resposta.blob()
 }

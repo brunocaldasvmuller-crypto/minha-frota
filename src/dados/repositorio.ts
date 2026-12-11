@@ -2,7 +2,7 @@ import { mesclarPorId, type Conflito } from '../dominio/mesclagem'
 import { aplicarAlteracoes } from '../dominio/registros'
 import type { RegistroBase } from '../dominio/tipos'
 import type { Cache, CopiaColecao } from './cache'
-import { ErroGithub, gravarArquivo, lerArquivo, type Conexao } from './github'
+import { ErroGithub, gravarArquivo, lerArquivo, lerBinario, type Conexao } from './github'
 
 /** Formato de cada arquivo dados/<colecao>.json */
 interface ArquivoColecao<T> {
@@ -51,6 +51,7 @@ export class RepositorioDados {
   private readonly estaOnline: () => boolean
   private readonly agora: () => Date
   private readonly tentativas: number
+  private readonly ouvintes = new Map<string, Set<() => void>>()
 
   constructor(
     private readonly conexao: Conexao,
@@ -61,6 +62,34 @@ export class RepositorioDados {
     this.estaOnline = opcoes.estaOnline ?? (() => navigator.onLine)
     this.agora = opcoes.agora ?? (() => new Date())
     this.tentativas = opcoes.tentativas ?? TENTATIVAS_PADRAO
+  }
+
+  /** Última cópia guardada no aparelho (sem ir à internet). */
+  guardado<T>(colecao: string): CopiaColecao<T> | null {
+    return this.cache.obter<T>(colecao)
+  }
+
+  /** Avisa quando a coleção mudar (leitura nova ou gravação). Devolve a função para parar de ouvir. */
+  ouvir(colecao: string, aoMudar: () => void): () => void {
+    let lista = this.ouvintes.get(colecao)
+    if (!lista) this.ouvintes.set(colecao, (lista = new Set()))
+    lista.add(aoMudar)
+    return () => lista.delete(aoMudar)
+  }
+
+  private avisar(colecao: string) {
+    for (const ouvinte of this.ouvintes.get(colecao) ?? []) ouvinte()
+  }
+
+  /** Envia um arquivo novo (foto, PDF) para o repositório de dados. */
+  async enviarArquivo(caminho: string, bytes: Uint8Array, mensagem: string): Promise<void> {
+    if (!this.estaOnline()) throw new ErroGithub('offline', 'Sem internet: não é possível enviar arquivos agora.')
+    await gravarArquivo(this.conexao, caminho, bytes, null, mensagem, this.fetchFn)
+  }
+
+  /** Baixa um arquivo do repositório de dados. */
+  async baixarArquivo(caminho: string): Promise<Blob> {
+    return lerBinario(this.conexao, caminho, this.fetchFn)
   }
 
   /** Lê do GitHub; sem internet, devolve a última leitura guardada no aparelho. */
@@ -104,6 +133,7 @@ export class RepositorioDados {
           this.fetchFn,
         )
         this.cache.guardar(colecao, { itens: local, sha: novoSha, lidoEm: this.agora().toISOString() })
+        this.avisar(colecao)
         return { itens: local, conflitos: [...conflitos.values()], mesclagens }
       } catch (erro) {
         if (!(erro instanceof ErroGithub) || erro.tipo !== 'conflito' || tentativa >= this.tentativas) throw erro
@@ -127,6 +157,7 @@ export class RepositorioDados {
       lidoEm: this.agora().toISOString(),
     }
     this.cache.guardar(colecao, copia)
+    this.avisar(colecao)
     return copia
   }
 }

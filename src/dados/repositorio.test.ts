@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { alterarRegistro, criarRegistro } from '../dominio/registros'
-import type { RegistroTeste, Usuario } from '../dominio/tipos'
+import type { RegistroBase, Usuario } from '../dominio/tipos'
+
+interface RegistroTeste extends RegistroBase {
+  texto: string
+}
 import { criarCacheMemoria } from './cache'
 import { criarGithubFalso, type GithubFalso } from './github-falso'
 import { RepositorioDados } from './repositorio'
@@ -118,5 +122,28 @@ describe('RepositorioDados', () => {
     await marcio.ler('testes')
     github.statusForcado = 401
     await expect(marcio.salvar('testes', [teste('x', 'Marcio')], 'm')).rejects.toMatchObject({ tipo: 'token' })
+  })
+})
+
+describe('ouvintes e arquivos', () => {
+  it('avisa quem está ouvindo quando a coleção muda', async () => {
+    const github = criarGithubFalso()
+    const bruno = aparelho(github)
+    let avisos = 0
+    const parar = bruno.ouvir('testes', () => avisos++)
+    await bruno.salvar('testes', [teste('x', 'Bruno')], 'm')
+    expect(avisos).toBeGreaterThan(0)
+    const antes = avisos
+    parar()
+    await bruno.ler('testes')
+    expect(avisos).toBe(antes)
+  })
+
+  it('envia arquivo binário em base64', async () => {
+    const github = criarGithubFalso()
+    const bruno = aparelho(github)
+    await bruno.enviarArquivo('arquivos/veiculos/a/foto.jpg', new Uint8Array([0xff, 0xd8, 0xff]), 'Foto')
+    expect(github.commits).toEqual(['Foto'])
+    expect(github.arquivos.has('arquivos/veiculos/a/foto.jpg')).toBe(true)
   })
 })

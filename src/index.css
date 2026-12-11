@@ -30,7 +30,7 @@ body {
   @apply botao bg-red-50 text-red-700 ring-1 ring-red-200 dark:bg-red-950 dark:text-red-300 dark:ring-red-900;
 }
 @utility campo {
-  @apply min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-900;
+  @apply min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-900;
 }
 @utility rotulo {
   @apply mb-1 block text-sm font-medium text-slate-600 dark:text-slate-400;

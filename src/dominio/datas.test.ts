@@ -14,3 +14,30 @@ describe('formatarData', () => {
     expect(formatarData('2026-10-02')).toBe('02/10/2026')
   })
 })
+
+import { adicionarMeses, dataValida, nomeMes } from './datas'
+
+describe('adicionarMeses', () => {
+  it('soma meses e ajusta o fim do mês', () => {
+    expect(adicionarMeses('2026-01-10', 1)).toBe('2026-02-10')
+    expect(adicionarMeses('2026-01-31', 1)).toBe('2026-02-28')
+    expect(adicionarMeses('2028-01-31', 1)).toBe('2028-02-29')
+    expect(adicionarMeses('2026-11-15', 3)).toBe('2027-02-15')
+    expect(adicionarMeses('2026-03-31', -1)).toBe('2026-02-28')
+  })
+})
+
+describe('dataValida', () => {
+  it('confere o calendário', () => {
+    expect(dataValida('2026-02-28')).toBe(true)
+    expect(dataValida('2026-02-29')).toBe(false)
+    expect(dataValida('2026-13-01')).toBe(false)
+    expect(dataValida('02/10/2026')).toBe(false)
+  })
+})
+
+describe('nomeMes', () => {
+  it('escreve o mês por extenso', () => {
+    expect(nomeMes('2026-12')).toBe('dezembro de 2026')
+  })
+})

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { mesclarPorId, mesmoConteudo } from './mesclagem'
-import type { RegistroTeste } from './tipos'
+import type { RegistroBase } from './tipos'
+
+interface RegistroTeste extends RegistroBase {
+  texto: string
+}
 
 function reg(id: string, texto: string, atualizado_em = '2026-12-11T12:00:00.000Z'): RegistroTeste {
   return { id, texto, criado_em: '2026-12-11T12:00:00.000Z', atualizado_em, registrado_por: 'Marcio' }

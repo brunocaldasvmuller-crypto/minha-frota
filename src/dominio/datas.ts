@@ -36,3 +36,33 @@ const formatoDataHora = new Intl.DateTimeFormat('pt-BR', {
 export function formatarDataHora(iso: string): string {
   return formatoDataHora.format(new Date(iso))
 }
+
+function diasNoMes(ano: number, mes: number): number {
+  return new Date(Date.UTC(ano, mes, 0)).getUTCDate()
+}
+
+/** Confere se é uma data AAAA-MM-DD que existe no calendário. */
+export function dataValida(data: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data)
+  if (!m) return false
+  const [ano, mes, dia] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  return mes >= 1 && mes <= 12 && dia >= 1 && dia <= diasNoMes(ano, mes)
+}
+
+/** Soma meses a uma data AAAA-MM-DD; se o dia não existir no mês de destino, usa o último dia (31/01 + 1 mês = 28/02). */
+export function adicionarMeses(data: string, meses: number): string {
+  const [ano, mes, dia] = data.split('-').map(Number) as [number, number, number]
+  const total = ano * 12 + (mes - 1) + meses
+  const novoAno = Math.floor(total / 12)
+  const novoMes = (total % 12) + 1
+  const novoDia = Math.min(dia, diasNoMes(novoAno, novoMes))
+  return `${novoAno}-${String(novoMes).padStart(2, '0')}-${String(novoDia).padStart(2, '0')}`
+}
+
+const nomesMeses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+
+/** "2026-12" → "dezembro de 2026" */
+export function nomeMes(anoMes: string): string {
+  const [ano, mes] = anoMes.split('-')
+  return `${nomesMeses[Number(mes) - 1]} de ${ano}`
+}
