@@ -16,6 +16,8 @@ import { Resultado } from './telas/Resultado'
 import { RelatorioImportar } from './telas/RelatorioImportar'
 import { RelatorioLote } from './telas/RelatorioLote'
 import { Relatorios } from './telas/Relatorios'
+import { DEFINICOES } from './modulos/registro'
+import { RotaModulo } from './modulos/Rotas'
 
 export default function App() {
   const { partes, parametros } = useRota()
@@ -124,6 +126,9 @@ export default function App() {
       </Layout>
     )
   }
+
+  const def = DEFINICOES.find((d) => d.rota === primeira)
+  if (def) return <RotaModulo key={primeira} def={def} segunda={segunda} terceira={terceira} parametros={parametros} />
 
   return <Layout aba="inicio" titulo="Minha Frota"><Inicio /></Layout>
 }

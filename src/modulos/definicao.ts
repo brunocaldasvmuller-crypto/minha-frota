@@ -1,0 +1,65 @@
+import type { ReactNode } from 'react'
+import type { EstadoColecao } from '../dados/hooks'
+import type { Despesa } from '../dominio/despesas'
+import type { CampoEsquema } from '../dominio/esquema'
+import type { Modulo } from '../dominio/modulos'
+import type { Motorista } from '../dominio/motoristas'
+import type { RegistroModulo } from '../dominio/registroModulo'
+import type { Usuario } from '../dominio/tipos'
+import type { Veiculo } from '../dominio/veiculos'
+
+export interface CtxRegistro {
+  veiculos: Veiculo[]
+  motoristas: Motorista[]
+  hoje: string
+}
+
+export interface CtxEfeitos {
+  despesas: EstadoColecao<Despesa>
+  usuario: Usuario
+}
+
+export type Tom = 'alerta' | 'ok' | 'neutro' | 'perigo'
+
+/** Descrição de uma coleção dos módulos: as telas de lista, formulário e ficha são as mesmas para todas. */
+export interface DefinicaoRegistro<T extends RegistroModulo> {
+  modulo: Modulo
+  colecao: string
+  /** rota base, ex.: "multas" */
+  rota: string
+  singular: string
+  plural: string
+  feminino: boolean
+  esquema: CampoEsquema[]
+  titulo: (r: T, ctx: CtxRegistro) => string
+  linha: (r: T, ctx: CtxRegistro) => string
+  valor?: (r: T) => number | undefined
+  selo?: (r: T, ctx: CtxRegistro) => { texto: string; tom: Tom } | null
+  /** "da multa do Onix (02/10/2026)": usado nas mensagens de commit */
+  doQue: (r: T, ctx: CtxRegistro) => string
+  ordenar?: (a: T, b: T) => number
+  /** campos de um registro novo que não estão no esquema */
+  inicial?: () => Partial<T>
+  /** carro do registro, para filtrar e para a ficha do carro */
+  veiculoDe?: (r: T) => string | undefined
+  motoristaDe?: (r: T) => string | undefined
+  anexos?: { titulo: string; vazio: string; perguntarNome?: string; camera?: boolean }
+  /** Antes de gravar (despesas ligadas etc.). Devolve o registro a gravar. */
+  aoSalvar?: (r: T, anterior: T | undefined, efeitos: CtxEfeitos, ctx: CtxRegistro) => Promise<T>
+  /** Blocos extras na ficha. */
+  Extra?: (props: { r: T; ctx: CtxRegistro; salvar: (r: T, mensagem: string) => Promise<void> }) => ReactNode
+  /** Texto de ajuda no topo do formulário. */
+  ajuda?: string
+  /** Atalho na aba Lançar (ex.: "Nova multa") */
+  lancar?: { nome: string; descricao: string }
+  /** Descrição no menu Mais */
+  descricaoMenu: string
+}
+
+export function maiuscula(t: string): string {
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+
+export function acao(def: Pick<DefinicaoRegistro<RegistroModulo>, 'feminino'>, verbo: 'registrad' | 'alterad' | 'cancelad' | 'reativad'): string {
+  return `${verbo}${def.feminino ? 'a' : 'o'}`
+}

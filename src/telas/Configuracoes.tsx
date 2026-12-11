@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Aviso, AvisoErro } from '../componentes/Aviso'
+import { ModulosConfig } from '../componentes/ModulosConfig'
 import { useApp } from '../contexto'
 import { normalizarRepositorio } from '../dados/configuracao'
 import { explicarErro, type Explicacao } from '../dados/erros'
@@ -9,7 +10,7 @@ import { USUARIOS, type Usuario } from '../dominio/tipos'
 type Resultado = { tipo: 'ok' | 'alerta'; texto: string } | { tipo: 'erro'; explicacao: Explicacao } | null
 
 export function Configuracoes() {
-  const { config, salvarConfig, removerToken, online } = useApp()
+  const { config, salvarConfig, removerToken, online, configurado } = useApp()
   const [usuario, setUsuario] = useState<Usuario | null>(config.usuario)
   const [repositorio, setRepositorio] = useState(config.repositorio)
   const [tokenNovo, setTokenNovo] = useState('')
@@ -131,6 +132,8 @@ export function Configuracoes() {
         {resultado?.tipo === 'erro' && <AvisoErro explicacao={resultado.explicacao} />}
         {resultado && resultado.tipo !== 'erro' && <Aviso tipo={resultado.tipo}>{resultado.texto}</Aviso>}
       </div>
+
+      {configurado && <ModulosConfig />}
 
       {config.token && (
         <div className="cartao space-y-2">

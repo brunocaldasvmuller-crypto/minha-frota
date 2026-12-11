@@ -106,3 +106,13 @@ export function menorData(a: string, b: string): string {
 export function maiorData(a: string, b: string): string {
   return a > b ? a : b
 }
+
+/** Dias de `hoje` até `data` (negativo = já passou). */
+export function diasAte(hoje: string, data: string): number {
+  return data >= hoje ? diasEntre(hoje, data) - 1 : -(diasEntre(data, hoje) - 1)
+}
+
+/** "AAAA-MM-DDTHH:MM" (hora local, sem fuso) → "02/10/2026 14:30" */
+export function formatarDataHoraLocal(t: string): string {
+  return `${formatarData(t.slice(0, 10))} ${t.slice(11, 16)}`
+}

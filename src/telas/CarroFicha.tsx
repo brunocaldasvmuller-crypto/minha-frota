@@ -1,6 +1,8 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Aviso, AvisoErro } from '../componentes/Aviso'
 import { Linha } from '../componentes/Campos'
+import { Anexos } from '../componentes/Anexos'
+import { ModulosNaFichaDoCarro } from '../modulos/NaFichaDoCarro'
 import { DesempenhoCarro } from '../componentes/DesempenhoCarro'
 import { FotoCarro } from '../componentes/FotoCarro'
 import { useApp } from '../contexto'
@@ -8,7 +10,7 @@ import { useContextoIndicadores } from '../dados/contextoIndicadores'
 import { explicarErro, type Explicacao } from '../dados/erros'
 import { lembrarArquivo, useColecao } from '../dados/hooks'
 import { prepararArquivo } from '../dados/preparo'
-import { caminhoArquivo, ehPdf } from '../dominio/arquivos'
+import { caminhoArquivo } from '../dominio/arquivos'
 import { agoraIso, formatarData, hojeSaoPaulo } from '../dominio/datas'
 import { ordenarDespesas, type Despesa } from '../dominio/despesas'
 import { semanasDoCarro, type Relatorio } from '../dominio/relatorios'
@@ -28,7 +30,6 @@ export function CarroFicha({ id }: { id: string }) {
   const [enviando, setEnviando] = useState<string | null>(null)
   const [erro, setErro] = useState<Explicacao | null>(null)
   const entradaFoto = useRef<HTMLInputElement>(null)
-  const entradaAnexo = useRef<HTMLInputElement>(null)
 
   const v = veiculos.itens.find((item) => item.id === id)
   if (!v) return <p className="text-slate-500">{veiculos.carregando ? 'Carregando…' : 'Carro não encontrado.'}</p>
@@ -81,19 +82,6 @@ export function CarroFicha({ id }: { id: string }) {
     }
   }
 
-  async function removerAnexo(anexo: Anexo) {
-    if (!v || !config.usuario) return
-    if (!window.confirm(`Tirar "${anexo.nome}" da ficha? O arquivo continua guardado no histórico do repositório.`)) return
-    setErro(null)
-    try {
-      await gravarVeiculo(
-        { ...v, anexos: (v.anexos ?? []).filter((a) => a.caminho !== anexo.caminho) },
-        `Carro ${v.placa}: anexo "${anexo.nome}" removido por ${config.usuario}`,
-      )
-    } catch (e) {
-      setErro(explicarErro(e))
-    }
-  }
 
   return (
     <>
@@ -239,27 +227,18 @@ export function CarroFicha({ id }: { id: string }) {
         </div>
       </section>
 
-      <section className="cartao space-y-3">
-        <h2 className="font-semibold">Documentos e anexos</h2>
-        {(v.anexos ?? []).length === 0 ? (
-          <p className="text-slate-500 dark:text-slate-400">Nenhum anexo. Ex.: CRLV, nota fiscal, contrato de financiamento.</p>
-        ) : (
-          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-            {(v.anexos ?? []).map((a) => (
-              <LinhaAnexo key={a.caminho} anexo={a} aoRemover={() => void removerAnexo(a)} podeRemover={online} />
-            ))}
-          </ul>
-        )}
-        <button
-          type="button"
-          className="botao-secundario w-full"
-          disabled={!online || Boolean(enviando)}
-          onClick={() => entradaAnexo.current?.click()}
-        >
-          Anexar foto ou PDF
-        </button>
-        <input ref={entradaAnexo} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => void enviar(e, 'anexo')} />
-      </section>
+      <ModulosNaFichaDoCarro veiculoId={v.id} />
+
+      <Anexos
+        colecao="veiculos"
+        registroId={v.id}
+        anexos={v.anexos ?? []}
+        doQue={`do carro ${v.placa}`}
+        aoMudar={(anexos, mensagem) => gravarVeiculo({ ...v, anexos }, mensagem)}
+        titulo="Documentos e anexos"
+        vazio="Nenhum anexo. Ex.: CRLV, nota fiscal, contrato de financiamento."
+        perguntarNome="Nome do documento (ex.: CRLV 2026, Nota fiscal)"
+      />
 
       {(v.idGestora || v.renavam || v.chassi || v.cor || v.obs) && (
         <section className="cartao">
@@ -274,59 +253,6 @@ export function CarroFicha({ id }: { id: string }) {
         </section>
       )}
 
-      <p className="text-center text-xs text-slate-500 dark:text-slate-400">
-        Indicadores (resultado, retorno e payback) chegam na Entrega 4.
-      </p>
     </>
-  )
-}
-
-function LinhaAnexo({ anexo, aoRemover, podeRemover }: { anexo: Anexo; aoRemover: () => void; podeRemover: boolean }) {
-  const { repositorio } = useApp()
-  const [url, setUrl] = useState<string | null>(null)
-  const [baixando, setBaixando] = useState(false)
-  const [falhou, setFalhou] = useState(false)
-  const pdf = ehPdf(anexo.caminho)
-
-  async function baixar() {
-    if (!repositorio) return
-    setBaixando(true)
-    setFalhou(false)
-    try {
-      setUrl(URL.createObjectURL(await repositorio.baixarArquivo(anexo.caminho)))
-    } catch {
-      setFalhou(true)
-    } finally {
-      setBaixando(false)
-    }
-  }
-
-  return (
-    <li className="space-y-2 py-2">
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate font-medium">{anexo.nome}</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {pdf ? 'PDF' : 'Foto'} · {formatarData(anexo.data)}
-          </p>
-        </div>
-        <div className="flex shrink-0 gap-2">
-          {url ? (
-            <a href={url} target="_blank" rel="noreferrer" download={pdf ? `${anexo.nome}.pdf` : undefined} className="botao-primario">
-              Abrir
-            </a>
-          ) : (
-            <button type="button" className="botao-secundario" onClick={() => void baixar()} disabled={baixando}>
-              {baixando ? '…' : 'Ver'}
-            </button>
-          )}
-          <button type="button" className="botao-perigo px-3" onClick={aoRemover} disabled={!podeRemover} aria-label={`Remover ${anexo.nome}`}>
-            ✕
-          </button>
-        </div>
-      </div>
-      {url && !pdf && <img src={url} alt={anexo.nome} className="w-full rounded-xl" />}
-      {falhou && <p className="text-sm text-red-600">Não foi possível baixar. Confira a internet.</p>}
-    </li>
   )
 }

@@ -1,4 +1,6 @@
 import { FotoCarro } from '../componentes/FotoCarro'
+import { ListaAlertas } from '../componentes/ListaAlertas'
+import { useAlertas } from '../modulos/alertas'
 import { useApp } from '../contexto'
 import { useContextoIndicadores } from '../dados/contextoIndicadores'
 import { dataComDia, formatarData, nomeMes } from '../dominio/datas'
@@ -31,6 +33,7 @@ function Resumo({ usuario }: { usuario: string }) {
   const mes = liquidoDaFrota(relatorios, periodoMes(hoje), hoje)
   const ano = liquidoDaFrota(relatorios, periodoAno(hoje), hoje)
   const tres = (texto: string) => (carregando ? '…' : texto)
+  const alertas = useAlertas()
 
   return (
     <>
@@ -67,6 +70,8 @@ function Resumo({ usuario }: { usuario: string }) {
           <p className="font-medium text-marca dark:text-blue-400">Nenhum ainda: importar o primeiro</p>
         )}
       </a>
+
+      <ListaAlertas alertas={alertas} />
 
       {ativos.length > 0 && <h2 className="pt-2 font-semibold">Carros</h2>}
       <ul className="space-y-3">
