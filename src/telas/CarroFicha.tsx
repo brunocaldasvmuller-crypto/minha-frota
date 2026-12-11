@@ -9,6 +9,7 @@ import { prepararArquivo } from '../dados/preparo'
 import { caminhoArquivo, ehPdf } from '../dominio/arquivos'
 import { agoraIso, formatarData, hojeSaoPaulo } from '../dominio/datas'
 import { ordenarDespesas, type Despesa } from '../dominio/despesas'
+import { semanasDoCarro, type Relatorio } from '../dominio/relatorios'
 import { formatarReais } from '../dominio/dinheiro'
 import { investimento, nomeVeiculo, resumoFinanciamento, type Anexo, type Veiculo } from '../dominio/veiculos'
 import { link } from '../rotas'
@@ -19,6 +20,7 @@ export function CarroFicha({ id }: { id: string }) {
   const { config, repositorio, online } = useApp()
   const veiculos = useColecao<Veiculo>('veiculos')
   const despesas = useColecao<Despesa>('despesas')
+  const relatorios = useColecao<Relatorio>('relatorios')
   const [enviando, setEnviando] = useState<string | null>(null)
   const [erro, setErro] = useState<Explicacao | null>(null)
   const entradaFoto = useRef<HTMLInputElement>(null)
@@ -34,6 +36,8 @@ export function CarroFicha({ id }: { id: string }) {
   const totalMes = despesasCarro
     .filter((d) => d.situacao !== 'cancelada' && d.data.startsWith(mesAtual))
     .reduce((soma, d) => soma + d.valor, 0)
+
+  const semanas = semanasDoCarro(relatorios.itens, v.id)
 
   async function gravarVeiculo(alterado: Veiculo, mensagem: string) {
     if (!config.usuario) return
@@ -163,6 +167,37 @@ export function CarroFicha({ id }: { id: string }) {
         </section>
       )}
 
+      <section className="cartao space-y-2">
+        <h2 className="font-semibold">Semanas na gestora</h2>
+        {semanas.length === 0 ? (
+          <p className="text-slate-500 dark:text-slate-400">Nenhum relatório com este carro ainda.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            {semanas.slice(0, 8).map((s) => (
+              <li key={s.relatorioId}>
+                <a href={link(`relatorios/${s.relatorioId}`)} className="flex min-h-11 items-center justify-between gap-3 py-2">
+                  <span>
+                    {formatarData(s.dataPagamento)}
+                    <span className="block text-xs text-slate-500 dark:text-slate-400">
+                      {s.item.diarias} diária(s) · semanal {formatarReais(s.item.valorSemanal)}
+                      {s.item.subtotalManutencoes ? ` · manut. ${formatarReais(s.item.subtotalManutencoes)}` : ''}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    {(s.item.diarias < 7 || s.item.liquido <= 0) && (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                        {s.item.liquido <= 0 ? 'sem repasse' : `${s.item.diarias}d`}
+                      </span>
+                    )}
+                    <span className="font-medium">{formatarReais(s.item.liquido)}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <section className="cartao space-y-3">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="font-semibold">Despesas próprias</h2>
@@ -229,7 +264,7 @@ export function CarroFicha({ id }: { id: string }) {
       )}
 
       <p className="text-center text-xs text-slate-500 dark:text-slate-400">
-        Histórico semana a semana e indicadores chegam nas próximas entregas.
+        Indicadores (resultado, retorno e payback) chegam na Entrega 4.
       </p>
     </>
   )

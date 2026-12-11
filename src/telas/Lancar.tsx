@@ -1,13 +1,13 @@
 import { link } from '../rotas'
 
 const ACOES = [
+  { href: link('relatorios/novo'), nome: 'Lançar relatório à mão', descricao: 'Relatório semanal da gestora, com conferência dos totais' },
   { href: link('despesas/nova'), nome: 'Nova despesa', descricao: 'IPVA, seguro, licenciamento e outras que não vêm no relatório' },
   { href: link('carros/novo'), nome: 'Cadastrar carro', descricao: 'Dados de compra e financiamento' },
 ]
 
 const EM_BREVE = [
   { nome: 'Importar relatório PDF', quando: 'Entrega 3' },
-  { nome: 'Lançar relatório à mão', quando: 'Entrega 2' },
 ]
 
 export function Lancar() {

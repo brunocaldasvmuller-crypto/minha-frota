@@ -147,3 +147,17 @@ describe('ouvintes e arquivos', () => {
     expect(github.arquivos.has('arquivos/veiculos/a/foto.jpg')).toBe(true)
   })
 })
+
+describe('limpeza feita pelo site do GitHub', () => {
+  it('arquivo apagado no GitHub: a cópia velha do celular não ressuscita os registros', async () => {
+    const github = criarGithubFalso()
+    const bruno = aparelho(github)
+    await bruno.salvar('testes', [teste('teste antigo', 'Bruno')], 'm0')
+
+    // Apagado pelo site do GitHub; o celular ainda tem a cópia antiga com o sha velho.
+    github.arquivos.delete('dados/testes.json')
+
+    await bruno.salvar('testes', [teste('primeiro de verdade', 'Bruno')], 'm1')
+    expect(await textosGravados(github)).toEqual(['primeiro de verdade'])
+  })
+})

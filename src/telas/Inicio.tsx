@@ -1,8 +1,9 @@
 import { useApp } from '../contexto'
 import { useColecao } from '../dados/hooks'
-import { hojeSaoPaulo, nomeMes } from '../dominio/datas'
+import { dataComDia, hojeSaoPaulo, nomeMes } from '../dominio/datas'
 import type { Despesa } from '../dominio/despesas'
 import { formatarReais } from '../dominio/dinheiro'
+import { ordenarRelatorios, type Relatorio } from '../dominio/relatorios'
 import type { Veiculo } from '../dominio/veiculos'
 import { link } from '../rotas'
 
@@ -23,6 +24,8 @@ export function Inicio() {
 function Resumo({ usuario }: { usuario: string }) {
   const veiculos = useColecao<Veiculo>('veiculos')
   const despesas = useColecao<Despesa>('despesas')
+  const relatorios = useColecao<Relatorio>('relatorios')
+  const ultimo = ordenarRelatorios(relatorios.itens.filter((r) => r.situacao !== 'cancelado'))[0]
   const mes = hojeSaoPaulo().slice(0, 7)
   const ativos = veiculos.itens.filter((v) => v.situacao === 'ativo')
   const despesasMes = despesas.itens
@@ -32,6 +35,19 @@ function Resumo({ usuario }: { usuario: string }) {
   return (
     <>
       <p className="text-slate-600 dark:text-slate-400">Olá, {usuario}.</p>
+      <a href={ultimo ? link(`relatorios/${ultimo.id}`) : link('relatorios/novo')} className="cartao block">
+        <p className="text-sm text-slate-500 dark:text-slate-400">Último relatório da gestora</p>
+        {relatorios.carregando ? (
+          <p className="text-2xl font-semibold">…</p>
+        ) : ultimo ? (
+          <>
+            <p className="text-3xl font-semibold">{formatarReais(ultimo.totalLiquido)}</p>
+            <p className="text-sm text-slate-500 first-letter:uppercase dark:text-slate-400">{dataComDia(ultimo.dataPagamento)}</p>
+          </>
+        ) : (
+          <p className="font-medium text-marca dark:text-blue-400">Nenhum ainda: lançar o primeiro</p>
+        )}
+      </a>
       <div className="grid grid-cols-2 gap-3">
         <a href={link('carros')} className="cartao">
           <p className="text-sm text-slate-500 dark:text-slate-400">Carros ativos</p>
@@ -46,7 +62,7 @@ function Resumo({ usuario }: { usuario: string }) {
         <a href={link('carros/novo')} className="botao-primario w-full">Cadastrar o primeiro carro</a>
       )}
       <p className="text-center text-sm text-slate-500 dark:text-slate-400">
-        O líquido da gestora e os cartões por carro aparecem quando os relatórios semanais começarem a ser lançados.
+        Os resumos do mês e do ano e os cartões por carro chegam na Entrega 4.
       </p>
     </>
   )

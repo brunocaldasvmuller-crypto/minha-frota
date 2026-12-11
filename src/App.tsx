@@ -10,6 +10,9 @@ import { Despesas } from './telas/Despesas'
 import { Inicio } from './telas/Inicio'
 import { Lancar } from './telas/Lancar'
 import { Mais } from './telas/Mais'
+import { RelatorioDetalhe } from './telas/RelatorioDetalhe'
+import { RelatorioForm } from './telas/RelatorioForm'
+import { Relatorios } from './telas/Relatorios'
 
 export default function App() {
   const { partes, parametros } = useRota()
@@ -52,6 +55,27 @@ export default function App() {
     return (
       <Layout aba="carros" titulo="Carros" acao={<a href={link('carros/novo')} className="botao-primario">+ Novo</a>}>
         <Carros />
+      </Layout>
+    )
+  }
+
+  if (primeira === 'relatorios') {
+    if (segunda === 'novo') {
+      return <Layout aba="lancar" titulo="Relatório à mão" voltar="lancar"><RelatorioForm /></Layout>
+    }
+    if (segunda && terceira === 'editar') {
+      return (
+        <Layout aba="mais" titulo="Editar relatório" voltar={`relatorios/${segunda}`}>
+          <RelatorioForm key={segunda} id={segunda} />
+        </Layout>
+      )
+    }
+    if (segunda) {
+      return <Layout aba="mais" titulo="Relatório" voltar="relatorios"><RelatorioDetalhe id={segunda} /></Layout>
+    }
+    return (
+      <Layout aba="mais" titulo="Relatórios" voltar="mais" acao={<a href={link('relatorios/novo')} className="botao-primario">+ Novo</a>}>
+        <Relatorios />
       </Layout>
     )
   }

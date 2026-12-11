@@ -1,6 +1,7 @@
 import { link } from '../rotas'
 
 const ITENS = [
+  { caminho: 'relatorios', nome: 'Relatórios lançados', descricao: 'Relatórios semanais da gestora' },
   { caminho: 'despesas', nome: 'Despesas', descricao: 'Todas as despesas próprias, mês a mês' },
   { caminho: 'mais/configuracoes', nome: 'Configurações', descricao: 'Nome, repositório de dados e token deste aparelho' },
 ]

@@ -66,3 +66,27 @@ export function nomeMes(anoMes: string): string {
   const [ano, mes] = anoMes.split('-')
   return `${nomesMeses[Number(mes) - 1]} de ${ano}`
 }
+
+/** 0 = domingo … 6 = sábado */
+export function diaDaSemana(data: string): number {
+  const [ano, mes, dia] = data.split('-').map(Number) as [number, number, number]
+  return new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay()
+}
+
+/** Soma dias a uma data AAAA-MM-DD. */
+export function adicionarDias(data: string, dias: number): string {
+  const [ano, mes, dia] = data.split('-').map(Number) as [number, number, number]
+  return new Date(Date.UTC(ano, mes - 1, dia + dias)).toISOString().slice(0, 10)
+}
+
+/** A sexta-feira mais recente até a data (a própria data, se for sexta). */
+export function ultimaSexta(data: string): string {
+  return adicionarDias(data, -((diaDaSemana(data) - 5 + 7) % 7))
+}
+
+const nomesDias = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+
+/** "2026-10-02" → "sexta 02/10/2026" */
+export function dataComDia(data: string): string {
+  return `${nomesDias[diaDaSemana(data)]} ${formatarData(data)}`
+}

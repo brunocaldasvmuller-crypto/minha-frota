@@ -41,3 +41,17 @@ describe('nomeMes', () => {
     expect(nomeMes('2026-12')).toBe('dezembro de 2026')
   })
 })
+
+import { adicionarDias, dataComDia, diaDaSemana, ultimaSexta } from './datas'
+
+describe('semana', () => {
+  it('dia da semana e última sexta', () => {
+    expect(diaDaSemana('2026-10-02')).toBe(5)
+    expect(ultimaSexta('2026-10-02')).toBe('2026-10-02')
+    expect(ultimaSexta('2026-10-03')).toBe('2026-10-02')
+    expect(ultimaSexta('2026-10-08')).toBe('2026-10-02')
+    expect(ultimaSexta('2026-12-11')).toBe('2026-12-11')
+    expect(adicionarDias('2026-12-30', 3)).toBe('2027-01-02')
+    expect(dataComDia('2026-10-02')).toBe('sexta 02/10/2026')
+  })
+})

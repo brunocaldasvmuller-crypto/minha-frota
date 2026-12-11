@@ -136,10 +136,21 @@ export class RepositorioDados {
         this.avisar(colecao)
         return { itens: local, conflitos: [...conflitos.values()], mesclagens }
       } catch (erro) {
-        if (!(erro instanceof ErroGithub) || erro.tipo !== 'conflito' || tentativa >= this.tentativas) throw erro
+        // 'nao-encontrado' com sha: o arquivo foi apagado no GitHub depois da última leitura.
+        const desatualizado =
+          erro instanceof ErroGithub && (erro.tipo === 'conflito' || (erro.tipo === 'nao-encontrado' && sha !== null))
+        if (!desatualizado || tentativa >= this.tentativas) throw erro
       }
 
       atual = await this.lerDoGithub<T>(colecao)
+      if (atual.sha === null && sha !== null) {
+        // O arquivo foi apagado de propósito no GitHub (limpeza): começa do zero, só com o que está sendo salvo agora.
+        base = []
+        local = aplicarAlteracoes([], alterados)
+        sha = null
+        mesclagens++
+        continue
+      }
       const mescla = mesclarPorId(base, local, atual.itens)
       for (const c of mescla.conflitos) conflitos.set(c.id, c)
       base = atual.itens

@@ -51,6 +51,7 @@ export function criarGithubFalso(repositorio = 'dono/frota-dados'): GithubFalso 
       const corpo = JSON.parse(String(init?.body)) as { message: string; content: string; sha?: string }
       if (depois && !corpo.sha) return json(422, { message: '"sha" wasn\'t supplied.' })
       if (depois && corpo.sha !== depois.sha) return json(409, { message: 'is at X but expected Y' })
+      if (!depois && corpo.sha) return json(404, { message: 'Not Found' })
       const sha = novoSha()
       falso.arquivos.set(caminho, { conteudo: deBase64(corpo.content), sha })
       falso.commits.push(corpo.message)
