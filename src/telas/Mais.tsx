@@ -10,6 +10,7 @@ interface Item {
 
 const NUCLEO: Item[] = [
   { caminho: 'mais/resultado', nome: 'Resultado por período', descricao: 'Indicadores de cada carro e da frota, com exportação CSV' },
+  { caminho: 'mais/relatorios', nome: 'Fluxo de caixa e relatórios', descricao: 'Caixa mês a mês, despesas por categoria, atrasos e cópia completa' },
   { caminho: 'relatorios', nome: 'Relatórios lançados', descricao: 'Relatórios semanais da gestora, com o PDF original' },
   { caminho: 'despesas', nome: 'Despesas', descricao: 'Todas as despesas próprias, mês a mês' },
 ]

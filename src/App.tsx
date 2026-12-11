@@ -13,6 +13,7 @@ import { Mais } from './telas/Mais'
 import { RelatorioDetalhe } from './telas/RelatorioDetalhe'
 import { RelatorioForm } from './telas/RelatorioForm'
 import { Resultado } from './telas/Resultado'
+import { RelatoriosAmpliados } from './telas/RelatoriosAmpliados'
 import { RelatorioImportar } from './telas/RelatorioImportar'
 import { RelatorioLote } from './telas/RelatorioLote'
 import { Relatorios } from './telas/Relatorios'
@@ -38,6 +39,10 @@ export default function App() {
 
   if (primeira === 'mais' && segunda === 'resultado') {
     return <Layout aba="mais" titulo="Resultado por período" voltar="mais"><Resultado tipoInicial={parametros.get('periodo')} /></Layout>
+  }
+
+  if (primeira === 'mais' && segunda === 'relatorios') {
+    return <Layout aba="mais" titulo="Relatórios" voltar="mais"><RelatoriosAmpliados abaInicial={parametros.get('aba')} /></Layout>
   }
 
   if (primeira === 'lancar') return <Layout aba="lancar" titulo="Lançar"><Lancar /></Layout>
