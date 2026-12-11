@@ -52,6 +52,8 @@ export function RelatorioDetalhe({ id }: { id: string }) {
         </p>
       </div>
 
+      {r.arquivoPdf && <BotaoPdf caminho={r.arquivoPdf} />}
+
       {cancelado && (
         <Aviso tipo="erro">
           Relatório cancelado{r.canceladoEm ? ` em ${formatarDataHora(r.canceladoEm)}` : ''}. Motivo: {r.motivoCancelamento}
@@ -81,6 +83,7 @@ export function RelatorioDetalhe({ id }: { id: string }) {
               <Linha rotulo="ID gestora">{item.idGestora || '—'}</Linha>
               <Linha rotulo="Diárias">{item.diarias}</Linha>
               <Linha rotulo="Valor semanal">{formatarReais(item.valorSemanal)}</Linha>
+              {item.valorConsiderado !== undefined && <Linha rotulo="Considerado pela gestora">{formatarReais(item.valorConsiderado)}</Linha>}
               <Linha rotulo="Status">{[item.statusVeiculo, item.statusLocacao].filter(Boolean).join(' · ') || '—'}</Linha>
               <Linha rotulo="Manutenções">{formatarReais(item.subtotalManutencoes)}</Linha>
             </dl>
@@ -137,5 +140,40 @@ export function RelatorioDetalhe({ id }: { id: string }) {
         </div>
       )}
     </>
+  )
+}
+
+function BotaoPdf({ caminho }: { caminho: string }) {
+  const { repositorio } = useApp()
+  const [url, setUrl] = useState<string | null>(null)
+  const [baixando, setBaixando] = useState(false)
+  const [falhou, setFalhou] = useState(false)
+
+  async function baixar() {
+    if (!repositorio) return
+    setBaixando(true)
+    setFalhou(false)
+    try {
+      setUrl(URL.createObjectURL(await repositorio.baixarArquivo(caminho)))
+    } catch {
+      setFalhou(true)
+    } finally {
+      setBaixando(false)
+    }
+  }
+
+  return (
+    <div className="cartao space-y-2">
+      {url ? (
+        <a href={url} target="_blank" rel="noreferrer" download={caminho.split('/').pop()} className="botao-primario w-full">
+          Abrir PDF original
+        </a>
+      ) : (
+        <button type="button" className="botao-secundario w-full" onClick={() => void baixar()} disabled={baixando}>
+          {baixando ? 'Baixando o PDF…' : 'Ver PDF original'}
+        </button>
+      )}
+      {falhou && <p className="text-sm text-red-600">Não foi possível baixar. Confira a internet.</p>}
+    </div>
   )
 }

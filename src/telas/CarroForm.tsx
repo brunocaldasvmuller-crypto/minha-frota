@@ -17,11 +17,12 @@ import {
 } from '../dominio/veiculos'
 import { substituirPor } from '../rotas'
 
-export function CarroForm({ id }: { id?: string }) {
+/** `inicial`: campos já preenchidos (ex.: placa vinda do PDF). `voltarPara`: tela depois de salvar um carro novo. */
+export function CarroForm({ id, inicial, voltarPara }: { id?: string; inicial?: Partial<FormVeiculo>; voltarPara?: string }) {
   const { config, online } = useApp()
   const { itens, carregando, salvar } = useColecao<Veiculo>('veiculos')
   const atual = id ? itens.find((v) => v.id === id) : undefined
-  const [form, setForm] = useState<FormVeiculo | null>(id ? null : FORM_VEICULO_VAZIO)
+  const [form, setForm] = useState<FormVeiculo | null>(id ? null : { ...FORM_VEICULO_VAZIO, ...inicial })
   const [erros, setErros] = useState<ErrosForm<FormVeiculo>>({})
   const [erroGeral, setErroGeral] = useState<Explicacao | null>(null)
   const [salvando, setSalvando] = useState(false)
@@ -64,7 +65,7 @@ export function CarroForm({ id }: { id?: string }) {
       const acao = atual ? 'alterado' : 'cadastrado'
       const r = await salvar([registro], `Carro ${registro.placa} ${acao} por ${config.usuario}`)
       if (r.conflitos.length) window.alert('Este carro também foi alterado no outro celular. Ficou a versão mais recente.')
-      substituirPor(`carros/${registro.id}`)
+      substituirPor(!atual && voltarPara ? voltarPara : `carros/${registro.id}`)
     } catch (e) {
       setErroGeral(explicarErro(e))
       setSalvando(false)

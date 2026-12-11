@@ -1,6 +1,7 @@
 import { agoraIso, dataComDia, dataValida, formatarData, ultimaSexta } from './datas'
 import { centavosParaTexto, formatarReais, lerReais } from './dinheiro'
 import type { RegistroBase, Usuario } from './tipos'
+import type { RelatorioLido } from './leituraPdf'
 import type { Veiculo } from './veiculos'
 
 /** Manutenção descontada pela gestora no relatório semanal. */
@@ -21,8 +22,13 @@ export interface ItemRelatorio {
   veiculoId: string
   idGestora: string
   diarias: number
-  /** centavos */
+  /** centavos: valor semanal cheio (tabela de veículos) */
   valorSemanal: number
+  /**
+   * centavos: "VL Semanal" da seção do carro, quando a gestora considerou outro valor na semana
+   * (ex.: 5 dias → R$ 435,71). Ausente = igual ao valor semanal.
+   */
+  valorConsiderado?: number
   statusVeiculo: string
   statusLocacao: string
   manutencoes: ManutencaoRelatorio[]
@@ -56,9 +62,14 @@ export function somaManutencoes(item: Pick<ItemRelatorio, 'manutencoes'>): numbe
   return item.manutencoes.reduce((s, m) => s + m.valor, 0)
 }
 
-/** líquido = valor semanal − subtotal de manutenções */
-export function liquidoCalculado(item: Pick<ItemRelatorio, 'valorSemanal' | 'subtotalManutencoes'>): number {
-  return item.valorSemanal - item.subtotalManutencoes
+/** Valor da semana considerado pela gestora (o da seção do carro, se houver; senão o semanal). */
+export function valorDaSemana(item: Pick<ItemRelatorio, 'valorSemanal' | 'valorConsiderado'>): number {
+  return item.valorConsiderado ?? item.valorSemanal
+}
+
+/** líquido = valor da semana − subtotal de manutenções */
+export function liquidoCalculado(item: Pick<ItemRelatorio, 'valorSemanal' | 'valorConsiderado' | 'subtotalManutencoes'>): number {
+  return valorDaSemana(item) - item.subtotalManutencoes
 }
 
 /** Valor semanal proporcional às diárias (só para mostrar; não presumimos que a gestora faz assim). */
@@ -97,7 +108,17 @@ export function conferirRelatorio(
       alertas.push({ item: i, texto: `${p}: subtotal informado ${r(item.subtotalManutencoes)}, mas as manutenções somam ${r(soma)}.` })
     }
     const calculado = liquidoCalculado(item)
-    if (item.diarias < DIAS_SEMANA) {
+    if (item.diarias < DIAS_SEMANA && item.valorConsiderado !== undefined) {
+      const proporcional = semanalProporcional(item.valorSemanal, item.diarias)
+      alertas.push({
+        item: i,
+        texto:
+          `${p}: ${item.diarias} diária(s). A gestora considerou ${r(item.valorConsiderado)} (semanal cheio ${r(item.valorSemanal)}; proporcional seria ${r(proporcional)}).`,
+      })
+      if (calculado !== item.liquido) {
+        alertas.push({ item: i, texto: `${p}: líquido informado ${r(item.liquido)}, mas considerado − manutenções dá ${r(calculado)}.` })
+      }
+    } else if (item.diarias < DIAS_SEMANA) {
       const proporcional = semanalProporcional(item.valorSemanal, item.diarias) - item.subtotalManutencoes
       alertas.push({
         item: i,
@@ -108,8 +129,11 @@ export function conferirRelatorio(
     } else if (calculado !== item.liquido) {
       alertas.push({
         item: i,
-        texto: `${p}: líquido informado ${r(item.liquido)}, mas semanal − manutenções dá ${r(calculado)}.`,
+        texto: `${p}: líquido informado ${r(item.liquido)}, mas ${item.valorConsiderado !== undefined ? 'considerado' : 'semanal'} − manutenções dá ${r(calculado)}.`,
       })
+    }
+    if (item.diarias === DIAS_SEMANA && item.valorConsiderado !== undefined && item.valorConsiderado !== item.valorSemanal) {
+      alertas.push({ item: i, texto: `${p}: 7 diárias, mas a gestora considerou ${r(item.valorConsiderado)} em vez de ${r(item.valorSemanal)}.` })
     }
     if (rel.itens.findIndex((outro) => outro.veiculoId === item.veiculoId) !== i) {
       alertas.push({ item: i, texto: `${p} aparece mais de uma vez no relatório.` })
@@ -163,8 +187,13 @@ export interface FormItem {
   idGestora: string
   diarias: string
   valorSemanal: string
+  /** vazio = igual ao semanal */
+  valorConsiderado: string
   statusVeiculo: string
   statusLocacao: string
+  /** Placa e descrição como vieram no PDF (para ligar ao carro depois de cadastrá-lo). */
+  placaPdf?: string
+  descricaoPdf?: string
   /** vazio = soma das manutenções */
   subtotal: string
   /** vazio = semanal − subtotal */
@@ -192,7 +221,7 @@ export function formManutencaoVazia(idGestora: string, dataPagamento: string): F
 
 export function formItemVazio(veiculoId = '', idGestora = '', valorSemanal = ''): FormItem {
   return {
-    veiculoId, idGestora, diarias: String(DIAS_SEMANA), valorSemanal, statusVeiculo: 'Disponível', statusLocacao: 'Locado',
+    veiculoId, idGestora, diarias: String(DIAS_SEMANA), valorSemanal, valorConsiderado: '', statusVeiculo: 'Disponível', statusLocacao: 'Locado',
     subtotal: '', liquido: '', manutencoes: [],
   }
 }
@@ -234,6 +263,7 @@ export function relatorioParaForm(r: DadosRelatorio): FormRelatorio {
     obs: r.obs ?? '',
     itens: r.itens.map((i) => ({
       veiculoId: i.veiculoId, idGestora: i.idGestora, diarias: String(i.diarias), valorSemanal: t(i.valorSemanal),
+      valorConsiderado: i.valorConsiderado === undefined ? '' : t(i.valorConsiderado),
       statusVeiculo: i.statusVeiculo, statusLocacao: i.statusLocacao, subtotal: t(i.subtotalManutencoes), liquido: t(i.liquido),
       manutencoes: i.manutencoes.map((m) => ({
         idGestora: m.idGestora, numero: m.numero, vencimento: m.vencimento, pagamento: m.pagamento, descricao: m.descricao,
@@ -269,7 +299,7 @@ function dataOuVazio(texto: string, caminho: string, erros: ErrosRelatorio): str
 /** Converte e valida. Campos de total vazios são calculados. `atual` preserva PDF e situação numa edição. */
 export function formParaRelatorio(
   form: FormRelatorio,
-  atual?: DadosRelatorio,
+  atual?: Pick<DadosRelatorio, 'situacao' | 'arquivoPdf'>,
 ): { ok: true; dados: DadosRelatorio } | { ok: false; erros: ErrosRelatorio } {
   const erros: ErrosRelatorio = {}
 
@@ -284,6 +314,7 @@ export function formParaRelatorio(
     if (!/^\d+$/.test(diariasTexto) || Number(diariasTexto) > DIAS_SEMANA) erros[`${c}.diarias`] = 'De 0 a 7.'
     else diarias = Number(diariasTexto)
     const valorSemanal = dinheiro(fi.valorSemanal, `${c}.valorSemanal`, erros, { obrigatorio: true }) ?? 0
+    const valorConsiderado = dinheiro(fi.valorConsiderado ?? '', `${c}.valorConsiderado`, erros)
 
     const manutencoes: ManutencaoRelatorio[] = fi.manutencoes.map((fm, j) => {
       const cm = `${c}.manutencoes.${j}`
@@ -302,9 +333,10 @@ export function formParaRelatorio(
 
     const subtotalManutencoes =
       dinheiro(fi.subtotal, `${c}.subtotal`, erros, { negativo: true }) ?? manutencoes.reduce((s, m) => s + m.valor, 0)
-    const liquido = dinheiro(fi.liquido, `${c}.liquido`, erros, { negativo: true }) ?? valorSemanal - subtotalManutencoes
+    const liquido =
+      dinheiro(fi.liquido, `${c}.liquido`, erros, { negativo: true }) ?? (valorConsiderado ?? valorSemanal) - subtotalManutencoes
 
-    return {
+    const item: ItemRelatorio = {
       veiculoId: fi.veiculoId,
       idGestora: fi.idGestora.trim(),
       diarias,
@@ -315,6 +347,8 @@ export function formParaRelatorio(
       subtotalManutencoes,
       liquido,
     }
+    if (valorConsiderado !== undefined && valorConsiderado !== valorSemanal) item.valorConsiderado = valorConsiderado
+    return item
   })
 
   const totalManutencoes =
@@ -371,4 +405,44 @@ export function semanasDoCarro(relatorios: Relatorio[], veiculoId: string): Sema
   return ordenarRelatorios(relatorios.filter((r) => r.situacao !== 'cancelado')).flatMap((r) =>
     r.itens.filter((i) => i.veiculoId === veiculoId).map((item) => ({ relatorioId: r.id, dataPagamento: r.dataPagamento, item })),
   )
+}
+
+// ---------- Do PDF lido para o formulário ----------
+
+
+/**
+ * Monta o formulário de conferência a partir do PDF lido. A placa liga o item ao carro cadastrado;
+ * placa desconhecida fica sem carro (o app oferece cadastrar).
+ * Usa os dias e o valor da seção de cada carro (o que a gestora considerou na semana).
+ */
+export function lidoParaForm(lido: RelatorioLido, veiculos: Pick<Veiculo, 'id' | 'placa'>[]): FormRelatorio {
+  const t = centavosParaTexto
+  return {
+    dataPagamento: lido.dataPagamento ?? '',
+    valorRecebidoConta: '',
+    totalManutencoes: lido.totalManutencoes === undefined ? '' : t(lido.totalManutencoes),
+    totalLiquido: lido.totalLiquido === undefined ? '' : t(lido.totalLiquido),
+    obs: '',
+    itens: lido.itens.map((li) => {
+      const veiculo = veiculos.find((v) => v.placa === li.placa)
+      const s = li.secao
+      return {
+        veiculoId: veiculo?.id ?? '',
+        idGestora: li.idGestora,
+        diarias: String(s?.dias ?? li.diariasTabela),
+        valorSemanal: t(li.valorSemanal),
+        valorConsiderado: s && s.valorConsiderado !== li.valorSemanal ? t(s.valorConsiderado) : '',
+        statusVeiculo: li.statusVeiculo,
+        statusLocacao: li.statusLocacao,
+        placaPdf: li.placa,
+        descricaoPdf: li.descricaoVeiculo,
+        subtotal: s?.subtotal === undefined ? '' : t(s.subtotal),
+        liquido: s?.liquido === undefined ? '' : t(s.liquido),
+        manutencoes: (s?.manutencoes ?? []).map((m) => ({
+          idGestora: m.idGestora, numero: m.numero, vencimento: m.vencimento, pagamento: m.pagamento,
+          descricao: m.descricao, valor: t(m.valor), obs: m.obs ?? '',
+        })),
+      }
+    }),
+  }
 }

@@ -12,6 +12,7 @@ import { Lancar } from './telas/Lancar'
 import { Mais } from './telas/Mais'
 import { RelatorioDetalhe } from './telas/RelatorioDetalhe'
 import { RelatorioForm } from './telas/RelatorioForm'
+import { RelatorioImportar } from './telas/RelatorioImportar'
 import { Relatorios } from './telas/Relatorios'
 
 export default function App() {
@@ -35,7 +36,15 @@ export default function App() {
 
   if (primeira === 'carros') {
     if (segunda === 'novo') {
-      return <Layout aba="carros" titulo="Cadastrar carro" voltar="carros"><CarroForm /></Layout>
+      const inicial = Object.fromEntries(
+        ['placa', 'marca', 'modelo', 'idGestora'].flatMap((k) => (parametros.get(k) ? [[k, parametros.get(k)!]] : [])),
+      )
+      const voltarPara = parametros.get('voltar') ?? undefined
+      return (
+        <Layout aba="carros" titulo="Cadastrar carro" voltar={voltarPara ?? 'carros'}>
+          <CarroForm key={parametros.toString()} inicial={inicial} voltarPara={voltarPara} />
+        </Layout>
+      )
     }
     if (segunda && terceira === 'editar') {
       return <Layout aba="carros" titulo="Editar carro" voltar={`carros/${segunda}`}><CarroForm key={segunda} id={segunda} /></Layout>
@@ -61,7 +70,10 @@ export default function App() {
 
   if (primeira === 'relatorios') {
     if (segunda === 'novo') {
-      return <Layout aba="lancar" titulo="Relatório à mão" voltar="lancar"><RelatorioForm /></Layout>
+      return <Layout aba="lancar" titulo="Conferir relatório" voltar="lancar"><RelatorioForm /></Layout>
+    }
+    if (segunda === 'importar') {
+      return <Layout aba="lancar" titulo="Importar relatório PDF" voltar="lancar"><RelatorioImportar /></Layout>
     }
     if (segunda && terceira === 'editar') {
       return (

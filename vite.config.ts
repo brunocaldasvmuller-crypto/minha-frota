@@ -8,6 +8,7 @@ const base = process.env.BASE_PATH ?? '/'
 
 export default defineConfig({
   base,
+  build: { chunkSizeWarningLimit: 600 },
   plugins: [
     react(),
     tailwindcss(),
@@ -31,7 +32,9 @@ export default defineConfig({
       workbox: {
         // Guarda só o próprio app. As chamadas à API do GitHub nunca são guardadas pelo service worker:
         // a cópia offline dos dados é feita pelo próprio app.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}'],
+        // o leitor de PDF (pdf.js) passa de 2 MB; fica guardado para funcionar sem internet
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),
   ],
