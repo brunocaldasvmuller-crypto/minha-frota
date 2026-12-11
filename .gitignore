@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dev-dist/
+*.local
+.env
+.env.*
+
+# Relatórios reais para afinar o parser: NUNCA vão para o repositório.
+fixtures-privadas/

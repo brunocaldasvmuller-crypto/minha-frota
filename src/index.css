@@ -1,0 +1,37 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-marca: #1d4ed8;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+}
+
+/* Componentes reaproveitados nas telas. Alvos de toque com pelo menos 44 px. */
+@utility cartao {
+  @apply rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800;
+}
+@utility botao {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 font-medium transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility botao-primario {
+  @apply botao bg-marca text-white;
+}
+@utility botao-secundario {
+  @apply botao bg-slate-100 text-slate-900 ring-1 ring-slate-300 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700;
+}
+@utility botao-perigo {
+  @apply botao bg-red-50 text-red-700 ring-1 ring-red-200 dark:bg-red-950 dark:text-red-300 dark:ring-red-900;
+}
+@utility campo {
+  @apply min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-900;
+}
+@utility rotulo {
+  @apply mb-1 block text-sm font-medium text-slate-600 dark:text-slate-400;
+}
