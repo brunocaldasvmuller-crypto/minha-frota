@@ -15,13 +15,29 @@ import { cancelarRegistro, reativarRegistro, type RegistroModulo } from '../domi
 import { criarRegistro } from '../dominio/registros'
 import { agoraIso } from '../dominio/datas'
 import { nomeVeiculo, type Veiculo } from '../dominio/veiculos'
+import type { Relatorio } from '../dominio/relatorios'
+import type { LeituraKm, Manutencao } from '../dominio/manutencao'
+import type { Vistoria } from '../dominio/vistorias'
 import { link, substituirPor } from '../rotas'
 import { acao, maiuscula, type CtxRegistro, type DefinicaoRegistro, type Tom } from './definicao'
 
 export function useCtxRegistro(): CtxRegistro & { carregando: boolean } {
   const veiculos = useColecao<Veiculo>('veiculos')
   const motoristas = useColecao<Motorista>('motoristas')
-  return { veiculos: veiculos.itens, motoristas: motoristas.itens, hoje: hojeSaoPaulo(), carregando: veiculos.carregando }
+  const relatorios = useColecao<Relatorio>('relatorios')
+  const manutencoes = useColecao<Manutencao>('manutencoes')
+  const leiturasKm = useColecao<LeituraKm>('leituras-km')
+  const vistorias = useColecao<Vistoria>('vistorias')
+  return {
+    veiculos: veiculos.itens,
+    motoristas: motoristas.itens,
+    relatorios: relatorios.itens,
+    manutencoes: manutencoes.itens,
+    leiturasKm: leiturasKm.itens,
+    vistorias: vistorias.itens,
+    hoje: hojeSaoPaulo(),
+    carregando: veiculos.carregando,
+  }
 }
 
 const TONS: Record<Tom, string> = {
@@ -195,6 +211,8 @@ function valorCampo(c: CampoEsquema, v: unknown, ctx: CtxRegistro): string | nul
       return v ? 'Sim' : 'Não'
     case 'decimal':
       return String(v).replace('.', ',')
+    case 'inteiro':
+      return (v as number).toLocaleString('pt-BR')
     case 'selecao':
       return opcoesDe(c).find((o) => o.valor === v)?.rotulo ?? String(v)
     case 'carro': {

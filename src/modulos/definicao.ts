@@ -7,11 +7,18 @@ import type { Motorista } from '../dominio/motoristas'
 import type { RegistroModulo } from '../dominio/registroModulo'
 import type { Usuario } from '../dominio/tipos'
 import type { Veiculo } from '../dominio/veiculos'
+import type { Relatorio } from '../dominio/relatorios'
+import type { LeituraKm, Manutencao } from '../dominio/manutencao'
+import type { Vistoria } from '../dominio/vistorias'
 
 export interface CtxRegistro {
   veiculos: Veiculo[]
   motoristas: Motorista[]
   hoje: string
+  relatorios: Relatorio[]
+  manutencoes: Manutencao[]
+  leiturasKm: LeituraKm[]
+  vistorias: Vistoria[]
 }
 
 export interface CtxEfeitos {
@@ -54,6 +61,10 @@ export interface DefinicaoRegistro<T extends RegistroModulo> {
   lancar?: { nome: string; descricao: string }
   /** Descrição no menu Mais */
   descricaoMenu: string
+  /** false = não aparece como seção na ficha do carro */
+  naFichaDoCarro?: boolean
+  /** telas extras: rota/<nome> */
+  subrotas?: Record<string, { titulo: string; Tela: (p: { parametros: URLSearchParams }) => ReactNode }>
 }
 
 export function maiuscula(t: string): string {

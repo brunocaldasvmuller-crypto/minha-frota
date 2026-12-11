@@ -4,14 +4,18 @@ import type { RegistroModulo } from '../dominio/registroModulo'
 import { link } from '../rotas'
 import type { DefinicaoRegistro } from './definicao'
 import { DEFINICOES } from './registro'
+import { ManutencaoNaFicha } from './manutencao'
+import type { Veiculo } from '../dominio/veiculos'
 import { ItemRegistro, useCtxRegistro } from './Telas'
 
 /** Seções dos módulos ligados na ficha do carro (vencimentos, multas, manutenções…). */
-export function ModulosNaFichaDoCarro({ veiculoId }: { veiculoId: string }) {
+export function ModulosNaFichaDoCarro({ veiculo }: { veiculo: Veiculo }) {
   const { ligado } = useConfigFrota()
+  const veiculoId = veiculo.id
   return (
     <>
-      {DEFINICOES.filter((d) => d.veiculoDe && ligado(d.modulo)).map((d) => (
+      {ligado('manutencao') && <ManutencaoNaFicha v={veiculo} />}
+      {DEFINICOES.filter((d) => d.veiculoDe && d.naFichaDoCarro !== false && ligado(d.modulo)).map((d) => (
         <SecaoModulo key={d.colecao} def={d} campo="veiculo" id={veiculoId} />
       ))}
     </>

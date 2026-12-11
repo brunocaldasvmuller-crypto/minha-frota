@@ -227,7 +227,7 @@ export function CarroFicha({ id }: { id: string }) {
         </div>
       </section>
 
-      <ModulosNaFichaDoCarro veiculoId={v.id} />
+      <ModulosNaFichaDoCarro veiculo={v} />
 
       <Anexos
         colecao="veiculos"

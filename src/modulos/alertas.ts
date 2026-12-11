@@ -5,6 +5,8 @@ import { alertasMultas, type Multa } from '../dominio/multas'
 import { alertasVencimentos, type Vencimento } from '../dominio/vencimentos'
 import { nomeCarro } from './documentos'
 import { useCtxRegistro } from './Telas'
+import { alertasPlanos, type Plano } from '../dominio/manutencao'
+import { situacaoDoPlano } from './manutencao'
 
 /** Alertas de todos os módulos ligados, para o Início. */
 export function useAlertas(): AlertaApp[] {
@@ -12,6 +14,7 @@ export function useAlertas(): AlertaApp[] {
   const ctx = useCtxRegistro()
   const vencimentos = useColecao<Vencimento>('vencimentos')
   const multas = useColecao<Multa>('multas')
+  const planos = useColecao<Plano>('planos')
   const alertas: AlertaApp[] = []
   if (ligado('documentos')) {
     alertas.push(
@@ -19,6 +22,15 @@ export function useAlertas(): AlertaApp[] {
         v.motoristaId ? (ctx.motoristas.find((m) => m.id === v.motoristaId)?.nome ?? 'motorista') : nomeCarro(ctx, v.veiculoId),
       ),
       ...alertasMultas(multas.itens, ctx.hoje, (m) => nomeCarro(ctx, m.veiculoId)),
+    )
+  }
+  if (ligado('manutencao')) {
+    alertas.push(
+      ...alertasPlanos(
+        planos.itens
+          .filter((p) => p.situacao !== 'cancelado')
+          .map((p) => ({ plano: p, situacao: situacaoDoPlano(p, ctx), nome: nomeCarro(ctx, p.veiculoId) })),
+      ),
     )
   }
   return ordenarAlertas(alertas)

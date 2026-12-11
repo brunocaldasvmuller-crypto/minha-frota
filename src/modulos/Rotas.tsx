@@ -29,6 +29,14 @@ export function RotaModulo({
     )
   }
   const voltar = parametros.get('voltar') ?? undefined
+  const sub = segunda ? def.subrotas?.[segunda] : undefined
+  if (sub) {
+    return (
+      <Layout aba="mais" titulo={sub.titulo} voltar={voltar ?? def.rota}>
+        <sub.Tela parametros={parametros} />
+      </Layout>
+    )
+  }
   if (segunda === 'novo') {
     const padrao = Object.fromEntries(def.esquema.flatMap((c) => (parametros.get(c.chave) ? [[c.chave, parametros.get(c.chave)!]] : [])))
     return (
