@@ -1,3 +1,6 @@
+import type { RepositorioDados } from './repositorio'
+import { ErroGithub } from './github'
+import { formatarData } from '../dominio/datas'
 import type { PedacoTexto } from '../dominio/leituraPdf'
 
 /**
@@ -24,4 +27,20 @@ export async function extrairPedacos(bytes: Uint8Array): Promise<PedacoTexto[]> 
     void doc.loadingTask.destroy()
   }
   return pedacos
+}
+
+
+/** Grava o PDF original em relatorios/AAAA-MM-DD.pdf (outro nome se já existir um com a data). Devolve o caminho. */
+export async function enviarPdfRelatorio(repositorio: RepositorioDados, data: string, bytes: Uint8Array, usuario: string): Promise<string> {
+  const base = `relatorios/${data}`
+  const msg = `PDF do relatório ${formatarData(data)} enviado por ${usuario}`
+  try {
+    await repositorio.enviarArquivo(`${base}.pdf`, bytes, msg)
+    return `${base}.pdf`
+  } catch (e) {
+    if (!(e instanceof ErroGithub) || e.tipo !== 'conflito') throw e
+    const alternativo = `${base}-${Date.now().toString(36)}.pdf`
+    await repositorio.enviarArquivo(alternativo, bytes, msg)
+    return alternativo
+  }
 }

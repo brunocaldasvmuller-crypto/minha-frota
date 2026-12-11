@@ -3,10 +3,10 @@ import { Aviso, AvisoErro } from '../componentes/Aviso'
 import { CampoData, CampoDinheiro, CampoNumero, CampoSelecao, CampoTexto, Secao } from '../componentes/Campos'
 import { useApp } from '../contexto'
 import { explicarErro, type Explicacao } from '../dados/erros'
-import { ErroGithub } from '../dados/github'
 import { useColecao } from '../dados/hooks'
+import { enviarPdfRelatorio } from '../dados/pdf'
 import { avisosDaLeitura, limparPdfPendente, obterPdfPendente } from '../dados/rascunhoPdf'
-import { agoraIso, dataComDia, dataValida, formatarData, hojeSaoPaulo } from '../dominio/datas'
+import { agoraIso, dataComDia, dataValida, hojeSaoPaulo } from '../dominio/datas'
 import { formatarReais, lerReais } from '../dominio/dinheiro'
 import { criarRegistro } from '../dominio/registros'
 import {
@@ -134,18 +134,7 @@ export function RelatorioForm({ id }: { id?: string }) {
     setSalvando(true)
     try {
       if (pdf && repositorio) {
-        const base = `relatorios/${resultado.dados.dataPagamento}`
-        const msg = `PDF do relatório ${formatarData(resultado.dados.dataPagamento)} enviado por ${config.usuario}`
-        try {
-          await repositorio.enviarArquivo(`${base}.pdf`, pdf.bytes, msg)
-          resultado.dados.arquivoPdf = `${base}.pdf`
-        } catch (e) {
-          // Já existe um PDF com esta data (ex.: relatório reenviado pela gestora): guarda com outro nome.
-          if (!(e instanceof ErroGithub) || e.tipo !== 'conflito') throw e
-          const alternativo = `${base}-${Date.now().toString(36)}.pdf`
-          await repositorio.enviarArquivo(alternativo, pdf.bytes, msg)
-          resultado.dados.arquivoPdf = alternativo
-        }
+        resultado.dados.arquivoPdf = await enviarPdfRelatorio(repositorio, resultado.dados.dataPagamento, pdf.bytes, config.usuario)
       }
       const registro: Relatorio = atual
         ? { ...resultado.dados, id: atual.id, criado_em: atual.criado_em, atualizado_em: agoraIso(), registrado_por: config.usuario }

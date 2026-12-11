@@ -14,6 +14,7 @@ import { RelatorioDetalhe } from './telas/RelatorioDetalhe'
 import { RelatorioForm } from './telas/RelatorioForm'
 import { Resultado } from './telas/Resultado'
 import { RelatorioImportar } from './telas/RelatorioImportar'
+import { RelatorioLote } from './telas/RelatorioLote'
 import { Relatorios } from './telas/Relatorios'
 
 export default function App() {
@@ -76,6 +77,9 @@ export default function App() {
   if (primeira === 'relatorios') {
     if (segunda === 'novo') {
       return <Layout aba="lancar" titulo="Conferir relatório" voltar="lancar"><RelatorioForm /></Layout>
+    }
+    if (segunda === 'lote') {
+      return <Layout aba="lancar" titulo="Importar PDFs antigos" voltar="lancar"><RelatorioLote /></Layout>
     }
     if (segunda === 'importar') {
       return <Layout aba="lancar" titulo="Importar relatório PDF" voltar="lancar"><RelatorioImportar /></Layout>

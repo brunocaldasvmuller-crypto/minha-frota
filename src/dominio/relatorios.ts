@@ -85,7 +85,7 @@ export interface Alerta {
   item?: number
 }
 
-type VeiculoConferencia = Pick<Veiculo, 'id' | 'placa' | 'situacao' | 'administracao'>
+type VeiculoConferencia = Pick<Veiculo, 'id' | 'placa' | 'situacao' | 'administracao'> & Partial<Pick<Veiculo, 'dataAquisicao'>>
 
 /**
  * Conferências automáticas. Só avisam; não impedem de salvar.
@@ -155,7 +155,9 @@ export function conferirRelatorio(
 
   const noRelatorio = new Set(rel.itens.map((i) => i.veiculoId))
   for (const v of veiculos) {
-    if (v.situacao === 'ativo' && v.administracao === 'gestora' && !noRelatorio.has(v.id)) {
+    // só carros que já tinham sido comprados na data do pagamento (importação de relatórios antigos)
+    const jaComprado = !v.dataAquisicao || v.dataAquisicao <= rel.dataPagamento
+    if (v.situacao === 'ativo' && v.administracao === 'gestora' && jaComprado && !noRelatorio.has(v.id)) {
       alertas.push({ texto: `${v.placa} está ativo na gestora, mas não aparece neste relatório.` })
     }
   }
