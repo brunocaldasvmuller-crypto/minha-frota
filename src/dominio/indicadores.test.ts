@@ -12,6 +12,7 @@ import {
   periodoTudo,
   resumoCartaoCarro,
   retornoDesdeCompra,
+  parcelasNoPeriodo,
   somarIndicadores,
   type Contexto,
 } from './indicadores'
@@ -222,4 +223,23 @@ describe('início', () => {
 
 it('período "desde a compra"', () => {
   expect(periodoTudo('2026-01-01', '2026-10-10')).toEqual({ tipo: 'tudo', inicio: '2026-01-01', fim: '2026-10-10' })
+})
+
+describe('resultado menos parcelas', () => {
+  const financiado = carro('a', { financiamento: { entrada: 3_000_000, parcelas: 3, valorParcela: 150_000, primeiraParcela: '2026-09-10' } })
+  it('conta só as parcelas vencidas no período, até hoje, sem mexer no resultado', () => {
+    expect(parcelasNoPeriodo(financiado, periodoMes('2026-10-15'), '2026-10-09')).toBe(0)
+    expect(parcelasNoPeriodo(financiado, periodoMes('2026-10-15'), '2026-10-10')).toBe(150_000)
+    expect(parcelasNoPeriodo(financiado, periodoAno('2026-12-18'), '2026-12-18')).toBe(450_000)
+    expect(parcelasNoPeriodo(financiado, periodoMes('2026-12-18'), '2026-12-18')).toBe(0)
+    expect(parcelasNoPeriodo(carro('b'), periodoAno('2026-12-18'), '2026-12-18')).toBe(0)
+  })
+
+  it('no carro e no total da frota', () => {
+    const ctx: Contexto = { veiculos: [financiado, carro('b')], relatorios: [relatorio('2026-10-02', [item('a'), item('b')])], despesas: [], hoje: '2026-10-31' }
+    const lista = ctx.veiculos.map((v) => indicadoresCarro(v, periodoMes('2026-10-31'), ctx))
+    expect(lista.map((i) => [i.resultado, i.parcelas, i.resultadoMenosParcelas])).toEqual([[65_000, 150_000, -85_000], [65_000, 0, 65_000]])
+    const total = somarIndicadores(lista)
+    expect([total.resultado, total.parcelas, total.resultadoMenosParcelas]).toEqual([130_000, 150_000, -20_000])
+  })
 })

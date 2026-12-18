@@ -132,6 +132,9 @@ export interface Indicadores {
   manutencoesGestora: number
   despesasProprias: number
   resultado: number
+  /** parcelas do financiamento vencidas no período, até hoje (é caixa, não custo: fica fora do resultado) */
+  parcelas: number
+  resultadoMenosParcelas: number
   diasNaFrota: number
   diasAlugados: number
   /** 0 a 1; null sem relatórios no período */
@@ -145,6 +148,20 @@ export interface Indicadores {
 function relatoriosNoPeriodo(relatorios: Relatorio[], p: Periodo, hoje: string): Relatorio[] {
   const fim = menorData(p.fim, hoje)
   return relatorios.filter((r) => r.situacao !== 'cancelado' && r.dataPagamento >= p.inicio && r.dataPagamento <= fim)
+}
+
+/** Parcelas do financiamento que venceram no período, até hoje (o app as considera pagas). */
+export function parcelasNoPeriodo(v: Veiculo, p: Periodo, hoje: string): number {
+  const f = v.financiamento
+  if (!f) return 0
+  const fim = menorData(p.fim, hoje)
+  let total = 0
+  for (let n = 1; n <= f.parcelas; n++) {
+    const data = vencimentoParcela(f, n)
+    if (data > fim) break
+    if (data >= p.inicio) total += f.valorParcela
+  }
+  return total
 }
 
 export function depreciacaoNoPeriodo(v: Veiculo, p: Periodo, hoje: string): number | null {
@@ -190,6 +207,7 @@ export function indicadoresCarro(v: Veiculo, p: Periodo, ctx: Contexto): Indicad
   const diasDiretos = temDireto ? ctx.direto!.dias(v.id, ateHoje) : 0
   const despesasProprias = despesasNoPeriodo(v, p, ctx.despesas, ctx.veiculos, ctx.hoje)
   const resultado = receita - despesasProprias
+  const parcelas = parcelasNoPeriodo(v, p, ctx.hoje)
   const depreciacao = depreciacaoNoPeriodo(v, p, ctx.hoje)
   return {
     receita,
@@ -198,6 +216,8 @@ export function indicadoresCarro(v: Veiculo, p: Periodo, ctx: Contexto): Indicad
     manutencoesGestora,
     despesasProprias,
     resultado,
+    parcelas,
+    resultadoMenosParcelas: resultado - parcelas,
     diasNaFrota: diasNaFrota(v, p, ctx.hoje),
     diasAlugados: diasAlugados + diasDiretos,
     ocupacao: ocupacaoDoCarro(v, p, ctx.hoje, diasAlugados, semanasDoCarro, diasDiretos),
@@ -221,6 +241,8 @@ export function somarIndicadores(lista: Indicadores[]): Indicadores {
     manutencoesGestora: soma((i) => i.manutencoesGestora),
     despesasProprias: soma((i) => i.despesasProprias),
     resultado,
+    parcelas: soma((i) => i.parcelas),
+    resultadoMenosParcelas: soma((i) => i.resultadoMenosParcelas),
     diasNaFrota: soma((i) => i.diasNaFrota),
     diasAlugados: soma((i) => i.diasAlugados),
     ocupacao: semanas ? Math.min(1, soma((i) => i.diasAlugados) / (7 * semanas)) : null,

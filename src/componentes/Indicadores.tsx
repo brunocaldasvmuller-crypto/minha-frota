@@ -91,7 +91,7 @@ function Valor({ centavos, destaque }: { centavos: number; destaque?: boolean })
 }
 
 /** Lista dos indicadores de um carro (ou da frota) no período. */
-export function ListaIndicadores({ ind, extra }: { ind: Indicadores; extra?: ReactNode }) {
+export function ListaIndicadores({ ind, extra, comParcelas }: { ind: Indicadores; extra?: ReactNode; comParcelas?: boolean }) {
   return (
     <dl className="divide-y divide-slate-100 dark:divide-slate-800">
       <Linha rotulo="Bruto da gestora"><Valor centavos={ind.bruto} /></Linha>
@@ -99,8 +99,10 @@ export function ListaIndicadores({ ind, extra }: { ind: Indicadores; extra?: Rea
       <Linha rotulo="Receita (líquido)"><Valor centavos={ind.receita} /></Linha>
       <Linha rotulo="Despesas próprias"><Valor centavos={-ind.despesasProprias} /></Linha>
       <Linha rotulo="Resultado"><Valor centavos={ind.resultado} destaque /></Linha>
-      {ind.depreciacao !== null && <Linha rotulo="Depreciação"><Valor centavos={-ind.depreciacao} /></Linha>}
-      {ind.lucro !== null && <Linha rotulo="Lucro"><Valor centavos={ind.lucro} destaque /></Linha>}
+      {comParcelas && <Linha rotulo="Parcelas do financiamento"><Valor centavos={-ind.parcelas} /></Linha>}
+      {comParcelas && <Linha rotulo="Resultado menos parcelas"><Valor centavos={ind.resultadoMenosParcelas} destaque /></Linha>}
+      {!comParcelas && ind.depreciacao !== null && <Linha rotulo="Depreciação"><Valor centavos={-ind.depreciacao} /></Linha>}
+      {!comParcelas && ind.lucro !== null && <Linha rotulo="Lucro"><Valor centavos={ind.lucro} destaque /></Linha>}
       <Linha rotulo="Ocupação">
         {percentual(ind.ocupacao)}
         {ind.semanasComRelatorio > 0 && (
