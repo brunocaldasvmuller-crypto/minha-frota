@@ -1,5 +1,6 @@
 /** Relatórios ampliados (Entrega 10): despesas por categoria, fluxo de caixa mensal e inadimplência. */
 import { saldoCobranca, situacaoCobranca, type Cobranca, type MovimentoCaucao, type Pagamento } from './contratos'
+import { parcelasContadas, type Consorcio } from './consorcios'
 import { adicionarMeses, diasAte } from './datas'
 import type { Despesa } from './despesas'
 import type { Relatorio } from './relatorios'
@@ -58,6 +59,8 @@ export interface MesCaixa {
   caucao: number
   despesas: number
   parcelas: number
+  /** consórcios não contemplados */
+  consorcios: number
   compras: number
   entradas: number
   saidas: number
@@ -73,6 +76,7 @@ export interface DadosCaixa {
   caucoes?: MovimentoCaucao[]
   cobrancas?: Cobranca[]
   vencimentos?: Vencimento[]
+  consorcios?: Consorcio[]
   hoje: string
 }
 
@@ -80,7 +84,7 @@ const mesDe = (data: string) => data.slice(0, 7)
 
 /**
  * Fluxo de caixa mês a mês: `realizados` meses até o mês de hoje e `previstos` meses seguintes.
- * Previsto só com o que já se sabe: parcelas do financiamento, vencimentos com valor ainda não resolvidos e
+ * Previsto só com o que já se sabe: parcelas do financiamento e de consórcios, vencimentos com valor ainda não resolvidos e
  * cobranças de contratos diretos em aberto. Os relatórios da gestora não são estimados.
  */
 export function fluxoDeCaixa(d: DadosCaixa, realizados = 12, previstos = 3): MesCaixa[] {
@@ -90,7 +94,7 @@ export function fluxoDeCaixa(d: DadosCaixa, realizados = 12, previstos = 3): Mes
   const linhas = new Map<string, MesCaixa>(
     meses.map((mes) => [
       mes,
-      { mes, previsto: mes > mesHoje, gestora: 0, direto: 0, vendas: 0, caucao: 0, despesas: 0, parcelas: 0, compras: 0, entradas: 0, saidas: 0, saldo: 0, acumulado: 0 },
+      { mes, previsto: mes > mesHoje, gestora: 0, direto: 0, vendas: 0, caucao: 0, despesas: 0, parcelas: 0, consorcios: 0, compras: 0, entradas: 0, saidas: 0, saldo: 0, acumulado: 0 },
     ]),
   )
   const em = (data: string) => linhas.get(mesDe(data))
@@ -134,6 +138,12 @@ export function fluxoDeCaixa(d: DadosCaixa, realizados = 12, previstos = 3): Mes
       }
     }
   }
+  for (const c of d.consorcios ?? []) {
+    for (const p of parcelasContadas(c)) {
+      const l = em(p.data)
+      if (l) l.consorcios += p.valor
+    }
+  }
   // Previsto: vencimentos com valor ainda não resolvidos e cobranças em aberto.
   for (const v of d.vencimentos ?? []) {
     if (v.situacao === 'cancelado' || v.resolvido || !v.valor || !futuro(v.vencimento)) continue
@@ -151,7 +161,7 @@ export function fluxoDeCaixa(d: DadosCaixa, realizados = 12, previstos = 3): Mes
   return meses.map((mes) => {
     const l = linhas.get(mes)!
     l.entradas = l.gestora + l.direto + l.vendas + Math.max(0, l.caucao)
-    l.saidas = l.despesas + l.parcelas + l.compras + Math.max(0, -l.caucao)
+    l.saidas = l.despesas + l.parcelas + l.consorcios + l.compras + Math.max(0, -l.caucao)
     l.saldo = l.entradas - l.saidas
     acumulado += l.saldo
     l.acumulado = acumulado

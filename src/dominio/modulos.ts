@@ -2,6 +2,7 @@ import type { RegistroBase } from './tipos'
 
 /** Módulos complementares, ligados e desligados em Configurações (vale para os dois celulares). */
 export const MODULOS = [
+  { chave: 'consorcios', nome: 'Consórcios', descricao: 'Consórcios ainda não contemplados, como despesa separada dos carros', padrao: true },
   { chave: 'documentos', nome: 'Documentos e multas', descricao: 'Vencimentos (IPVA, licenciamento, seguro…) e multas, com alertas', padrao: true },
   { chave: 'manutencao', nome: 'Manutenção e vistorias', descricao: 'Ordens de serviço próprias, planos preventivos, km e vistorias com fotos', padrao: true },
   { chave: 'motoristas', nome: 'Motoristas e ocorrências', descricao: 'Quem dirige cada carro e registro de acidentes, avarias etc.', padrao: true },

@@ -91,6 +91,7 @@ export function ListaRegistros<T extends RegistroModulo>({ def, veiculo, motoris
         </p>
       )}
       {colecao.erro && <AvisoErro explicacao={colecao.erro} />}
+      {def.Resumo && ativos.length > 0 && <def.Resumo itens={ativos} ctx={ctx} />}
       {ativos.length === 0 ? (
         <p className="cartao text-slate-500 dark:text-slate-400">Nenhum registro ainda.</p>
       ) : (

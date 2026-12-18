@@ -8,6 +8,7 @@ import { useConfigFrota } from '../dados/configFrota'
 import { explicarErro, type Explicacao } from '../dados/erros'
 import { useColecao } from '../dados/hooks'
 import type { Cobranca, Contrato, MovimentoCaucao, Pagamento } from '../dominio/contratos'
+import type { Consorcio } from '../dominio/consorcios'
 import { gerarCsv, reaisCsv } from '../dominio/csv'
 import { hojeSaoPaulo, nomeMes } from '../dominio/datas'
 import type { Despesa } from '../dominio/despesas'
@@ -24,7 +25,7 @@ import { link } from '../rotas'
 type Aba = 'caixa' | 'categorias' | 'inadimplencia' | 'copia'
 
 const COLECOES = [
-  'config', 'veiculos', 'relatorios', 'despesas', 'motoristas', 'contratos', 'cobrancas', 'pagamentos', 'caucoes',
+  'config', 'veiculos', 'relatorios', 'despesas', 'consorcios', 'motoristas', 'contratos', 'cobrancas', 'pagamentos', 'caucoes',
   'manutencoes', 'planos', 'leituras-km', 'multas', 'vencimentos', 'vistorias', 'ocorrencias',
 ]
 
@@ -64,6 +65,7 @@ function useDados() {
   const contratos = useColecao<Contrato>('contratos')
   const vencimentos = useColecao<Vencimento>('vencimentos')
   const motoristas = useColecao<Motorista>('motoristas')
+  const consorcios = useColecao<Consorcio>('consorcios')
   const validos = new Set(contratos.itens.filter((c) => c.situacao !== 'cancelado').map((c) => c.id))
   const direto = ligado('contratos')
   return {
@@ -75,6 +77,7 @@ function useDados() {
     cobrancas: direto ? cobrancas.itens.filter((c) => validos.has(c.contratoId)) : [],
     vencimentos: ligado('documentos') ? vencimentos.itens : [],
     motoristas: motoristas.itens,
+    consorcios: ligado('consorcios') ? consorcios.itens : [],
     carregando: veiculos.carregando || relatorios.carregando || despesas.carregando,
     hoje: hojeSaoPaulo(),
   }
@@ -89,10 +92,10 @@ function FluxoCaixa() {
   const totalReal = realizados.reduce((s, m) => s + m.saldo, 0)
 
   function exportar() {
-    const cab = ['Mês', 'Tipo', 'Gestora (líquido)', 'Aluguel direto', 'Vendas', 'Caução (líquido)', 'Despesas', 'Parcelas', 'Compras', 'Entradas', 'Saídas', 'Saldo', 'Acumulado']
+    const cab = ['Mês', 'Tipo', 'Gestora (líquido)', 'Aluguel direto', 'Vendas', 'Caução (líquido)', 'Despesas', 'Parcelas', 'Consórcios', 'Compras', 'Entradas', 'Saídas', 'Saldo', 'Acumulado']
     const linhas = meses.map((m) => [
       m.mes, m.previsto ? 'previsto' : 'realizado', reaisCsv(m.gestora), reaisCsv(m.direto), reaisCsv(m.vendas), reaisCsv(m.caucao),
-      reaisCsv(m.despesas), reaisCsv(m.parcelas), reaisCsv(m.compras), reaisCsv(m.entradas), reaisCsv(m.saidas), reaisCsv(m.saldo), reaisCsv(m.acumulado),
+      reaisCsv(m.despesas), reaisCsv(m.parcelas), reaisCsv(m.consorcios), reaisCsv(m.compras), reaisCsv(m.entradas), reaisCsv(m.saidas), reaisCsv(m.saldo), reaisCsv(m.acumulado),
     ])
     baixarTexto(`fluxo-de-caixa-${meses[0]?.mes}-a-${meses.at(-1)?.mes}.csv`, gerarCsv(cab, linhas), 'text/csv')
   }
@@ -106,6 +109,7 @@ function FluxoCaixa() {
         ['Caução (recebida − devolvida)', m.caucao],
         ['Despesas', -m.despesas],
         ['Parcelas do financiamento', -m.parcelas],
+        ['Consórcios', -m.consorcios],
         ['Compras de carros', -m.compras],
       ] as const
     ).filter(([, v]) => v !== 0)
@@ -211,7 +215,7 @@ function PorCategoria() {
             ))}
           </ul>
         )}
-        <p className="text-xs text-slate-500 dark:text-slate-400">Pela data de pagamento, valor cheio. Parcelas do financiamento não entram (veja o fluxo de caixa).</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">Pela data de pagamento, valor cheio. Parcelas do financiamento e de consórcios não entram (veja o fluxo de caixa).</p>
       </section>
       <button type="button" className="botao-secundario w-full" onClick={exportar} disabled={linhas.length === 0}>
         Exportar CSV

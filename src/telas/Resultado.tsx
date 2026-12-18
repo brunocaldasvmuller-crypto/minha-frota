@@ -1,8 +1,11 @@
 import { useState } from 'react'
-import { Alternativas } from '../componentes/Campos'
+import { Alternativas, Linha } from '../componentes/Campos'
 import { ListaIndicadores, SeletorPeriodo, criarPeriodo, nomePeriodo, percentual } from '../componentes/Indicadores'
 import { useContextoIndicadores } from '../dados/contextoIndicadores'
+import { useConfigFrota } from '../dados/configFrota'
+import { useColecao } from '../dados/hooks'
 import { baixarTexto } from '../dados/baixar'
+import { consorciosNoPeriodo, type Consorcio } from '../dominio/consorcios'
 import { formatarData } from '../dominio/datas'
 import { formatarReais } from '../dominio/dinheiro'
 import { gerarCsv, percentualCsv, reaisCsv } from '../dominio/csv'
@@ -14,7 +17,10 @@ const TIPOS = ['semana', 'mes', 'ano', 'tudo'] as const
 
 export function Resultado({ tipoInicial }: { tipoInicial?: string | null }) {
   const { ctx, carregando } = useContextoIndicadores()
-  const inicioTudo = ctx.veiculos.reduce((m, v) => (v.dataAquisicao < m ? v.dataAquisicao : m), ctx.hoje)
+  const { ligado } = useConfigFrota()
+  const colecaoConsorcios = useColecao<Consorcio>('consorcios')
+  const consorcios = ligado('consorcios') ? colecaoConsorcios.itens.filter((c) => c.situacao !== 'cancelado') : []
+  const inicioTudo = [...ctx.veiculos.map((v) => v.dataAquisicao), ...consorcios.map((c) => c.primeiraParcela)].reduce((m, d) => (d < m ? d : m), ctx.hoje)
   const tipo: TipoPeriodo = (TIPOS as readonly string[]).includes(tipoInicial ?? '') ? (tipoInicial as TipoPeriodo) : 'mes'
   const [visao, setVisao] = useState<'resultado' | 'parcelas'>('resultado')
   const comParcelas = visao === 'parcelas'
@@ -28,6 +34,8 @@ export function Resultado({ tipoInicial }: { tipoInicial?: string | null }) {
     .sort((a, b) => nomeVeiculo(a).localeCompare(nomeVeiculo(b)))
   const linhas = carros.map((v) => ({ v, ind: indicadoresCarro(v, p, ctx) }))
   const total = somarIndicadores(linhas.map((l) => l.ind))
+  const totalConsorcios = consorciosNoPeriodo(consorcios, p, ctx.hoje)
+  const depoisDeTudo = total.resultadoMenosParcelas - totalConsorcios
   // despesas gerais de dias sem nenhum carro na frota não caem em ninguém; é raro, mas mostramos o total por categoria no CSV de despesas (Entrega 10)
 
   function exportar() {
@@ -36,7 +44,14 @@ export function Resultado({ tipoInicial }: { tipoInicial?: string | null }) {
       nome, placa, p.inicio, p.fim, reaisCsv(i.bruto), reaisCsv(i.manutencoesGestora), reaisCsv(i.receita), reaisCsv(i.despesasProprias),
       reaisCsv(i.resultado), reaisCsv(i.parcelas), reaisCsv(i.resultadoMenosParcelas), reaisCsv(i.depreciacao), reaisCsv(i.lucro), i.diasAlugados, percentualCsv(i.ocupacao),
     ]
-    const csv = gerarCsv(cab, [...linhas.map((l) => linha(nomeVeiculo(l.v), l.v.placa, l.ind)), linha('Total da frota', '', total)])
+    const soResultado = (nome: string, parcelas: number, menosParcelas: number) => [
+      nome, '', p.inicio, p.fim, '', '', '', '', '', reaisCsv(parcelas), reaisCsv(menosParcelas), '', '', '', '',
+    ]
+    const csv = gerarCsv(cab, [
+      ...linhas.map((l) => linha(nomeVeiculo(l.v), l.v.placa, l.ind)),
+      linha('Total da frota', '', total),
+      ...(totalConsorcios ? [soResultado('Consórcios', totalConsorcios, -totalConsorcios), soResultado('Total menos consórcios', total.parcelas + totalConsorcios, depoisDeTudo)] : []),
+    ])
     baixarTexto(`resultado-${p.inicio}-a-${p.fim}.csv`, csv, 'text/csv')
   }
 
@@ -62,6 +77,16 @@ export function Resultado({ tipoInicial }: { tipoInicial?: string | null }) {
               <span className="text-sm text-slate-500 dark:text-slate-400">{carros.length} carro(s)</span>
             </div>
             <ListaIndicadores ind={total} comParcelas={comParcelas} />
+            {comParcelas && consorcios.length > 0 && (
+              <dl className="divide-y divide-slate-100 border-t border-slate-100 dark:divide-slate-800 dark:border-slate-800">
+                <Linha rotulo="Consórcios">
+                  <a className="underline" href={link('consorcios')}>{formatarReais(-totalConsorcios || 0)}</a>
+                </Linha>
+                <Linha rotulo="Sobra depois de tudo">
+                  <span className={depoisDeTudo < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'}>{formatarReais(Math.round(depoisDeTudo) || 0)}</span>
+                </Linha>
+              </dl>
+            )}
           </section>
 
           <ul className="space-y-2">
@@ -87,12 +112,12 @@ export function Resultado({ tipoInicial }: { tipoInicial?: string | null }) {
             })}
           </ul>
 
-          <button type="button" className="botao-secundario w-full" onClick={exportar} disabled={linhas.length === 0}>
+          <button type="button" className="botao-secundario w-full" onClick={exportar} disabled={linhas.length === 0 && !totalConsorcios}>
             Exportar CSV ({nomePeriodo(p)})
           </button>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Receita = líquido dos relatórios pagos no período. Despesas próprias espalhadas por dia conforme os meses de rateio; as gerais,
-            divididas entre os carros na frota em cada dia. Em “Resultado” as parcelas do financiamento não entram; em “Menos parcelas” saem as que venceram no período. Contas até{' '}
+            divididas entre os carros na frota em cada dia. Em “Resultado” as parcelas do financiamento não entram; em “Menos parcelas” saem as que venceram no período; os consórcios ficam em linha separada, sem mexer no resultado dos carros. Contas até{' '}
             {formatarData(ctx.hoje)}.
           </p>
         </>

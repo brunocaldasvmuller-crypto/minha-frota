@@ -53,6 +53,8 @@ export interface DefinicaoRegistro<T extends RegistroModulo> {
   anexos?: { titulo: string; vazio: string; perguntarNome?: string; camera?: boolean }
   /** Antes de gravar (despesas ligadas etc.). Devolve o registro a gravar. */
   aoSalvar?: (r: T, anterior: T | undefined, efeitos: CtxEfeitos, ctx: CtxRegistro) => Promise<T>
+  /** Bloco no topo da lista, com os registros não cancelados. */
+  Resumo?: (props: { itens: T[]; ctx: CtxRegistro }) => ReactNode
   /** Blocos extras na ficha. */
   Extra?: (props: { r: T; ctx: CtxRegistro; salvar: (r: T, mensagem: string) => Promise<void> }) => ReactNode
   /** Texto de ajuda no topo do formulário. */
