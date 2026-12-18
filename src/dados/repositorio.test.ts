@@ -161,3 +161,46 @@ describe('limpeza feita pelo site do GitHub', () => {
     expect(await textosGravados(github)).toEqual(['primeiro de verdade'])
   })
 })
+
+describe('leitura atrasada não apaga da tela o que acabou de ser salvo', () => {
+  const copiar = (g: GithubFalso) => ({ ...g.arquivos.get('dados/testes.json')! })
+
+  it('leitura que começou antes de salvar e terminou depois', async () => {
+    const github = criarGithubFalso()
+    let segurar: Promise<void> | null = null
+    const ap = new RepositorioDados(conexao, criarCacheMemoria(), {
+      estaOnline: () => true,
+      fetchFn: async (url, init) => {
+        const r = await github.fetch(url, init)
+        if ((init?.method ?? 'GET') === 'GET' && segurar) await segurar
+        return r
+      },
+    })
+    await ap.salvar('testes', [teste('antigo', 'Bruno')], 'm0')
+    let soltar = () => {}
+    segurar = new Promise((ok) => (soltar = ok))
+    const lenta = ap.ler<RegistroTeste>('testes')
+    await ap.salvar('testes', [teste('novo', 'Bruno')], 'm1')
+    soltar()
+    expect((await lenta).itens.map((i) => i.texto).sort()).toEqual(['antigo', 'novo'])
+    expect(ap.guardado<RegistroTeste>('testes')?.itens.length).toBe(2)
+  })
+
+  it('GitHub ainda devolvendo a versão anterior logo depois de salvar; depois volta a aceitar', async () => {
+    const github = criarGithubFalso()
+    let agora = new Date('2026-12-18T12:00:00Z')
+    const ap = new RepositorioDados(conexao, criarCacheMemoria(), { fetchFn: github.fetch, estaOnline: () => true, agora: () => agora })
+    await ap.salvar('testes', [teste('antigo', 'Bruno')], 'm0')
+    const velha = copiar(github)
+    await ap.salvar('testes', [teste('novo', 'Bruno')], 'm1')
+    const nova = copiar(github)
+    github.arquivos.set('dados/testes.json', velha)
+    expect((await ap.ler('testes')).itens.length).toBe(2)
+    github.arquivos.set('dados/testes.json', nova)
+    expect((await ap.ler('testes')).itens.length).toBe(2)
+    // passado um tempo, uma volta de versão feita no site do GitHub é respeitada
+    agora = new Date('2026-12-18T12:10:00Z')
+    github.arquivos.set('dados/testes.json', velha)
+    expect((await ap.ler('testes')).itens.length).toBe(1)
+  })
+})

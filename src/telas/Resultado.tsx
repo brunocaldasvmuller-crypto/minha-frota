@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Aviso } from '../componentes/Aviso'
 import { Alternativas, Linha } from '../componentes/Campos'
 import { ListaIndicadores, SeletorPeriodo, criarPeriodo, nomePeriodo, percentual } from '../componentes/Indicadores'
 import { useContextoIndicadores } from '../dados/contextoIndicadores'
@@ -38,6 +39,8 @@ export function Resultado({ tipoInicial }: { tipoInicial?: string | null }) {
   const depoisDeTudo = total.resultadoMenosParcelas - totalConsorcios
   // despesas gerais de dias sem nenhum carro na frota não caem em ninguém; é raro, mas mostramos o total por categoria no CSV de despesas (Entrega 10)
 
+  const futuros = ctx.relatorios.filter((r) => r.situacao !== 'cancelado' && r.dataPagamento > ctx.hoje)
+
   function exportar() {
     const cab = ['Carro', 'Placa', 'Início', 'Fim', 'Bruto gestora', 'Manutenções gestora', 'Receita', 'Despesas próprias', 'Resultado', 'Parcelas do financiamento', 'Resultado menos parcelas', 'Depreciação', 'Lucro', 'Diárias', 'Ocupação %']
     const linha = (nome: string, placa: string, i: typeof total) => [
@@ -67,6 +70,18 @@ export function Resultado({ tipoInicial }: { tipoInicial?: string | null }) {
           { valor: 'parcelas', rotulo: 'Menos parcelas' },
         ]}
       />
+      {futuros.length > 0 && (
+        <Aviso tipo="alerta">
+          {futuros.length === 1 ? 'Um relatório lançado ainda não conta' : `${futuros.length} relatórios lançados ainda não contam`}: a data de pagamento é depois de hoje (
+          {futuros.map((r, i) => (
+            <span key={r.id}>
+              {i > 0 && ', '}
+              <a className="underline" href={link(`relatorios/${r.id}`)}>{formatarData(r.dataPagamento)}</a>
+            </span>
+          ))}
+          ). Se a data estiver errada, abra o relatório e corrija.
+        </Aviso>
+      )}
       {carregando ? (
         <p className="text-slate-500">Carregando…</p>
       ) : (

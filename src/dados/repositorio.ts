@@ -31,6 +31,8 @@ export interface OpcoesRepositorio {
 }
 
 const TENTATIVAS_PADRAO = 5
+/** Por quanto tempo depois de salvar uma versão anterior vinda do GitHub é tratada como resposta atrasada. */
+const JANELA_ATRASO_MS = 2 * 60 * 1000
 
 export function caminhoColecao(colecao: string): string {
   return `dados/${colecao}.json`
@@ -52,6 +54,10 @@ export class RepositorioDados {
   private readonly agora: () => Date
   private readonly tentativas: number
   private readonly ouvintes = new Map<string, Set<() => void>>()
+  /** Quantas gravações deste aparelho terminaram, por coleção. */
+  private readonly gravacoes = new Map<string, number>()
+  /** Versões (sha) que este aparelho já substituiu e quando. */
+  private readonly substituidas = new Map<string, number>()
 
   constructor(
     private readonly conexao: Conexao,
@@ -132,6 +138,9 @@ export class RepositorioDados {
           mensagem,
           this.fetchFn,
         )
+        this.gravacoes.set(colecao, (this.gravacoes.get(colecao) ?? 0) + 1)
+        if (sha) this.substituidas.set(`${colecao}:${sha}`, this.agora().getTime())
+        this.substituidas.delete(`${colecao}:${novoSha}`)
         this.cache.guardar(colecao, { itens: local, sha: novoSha, lidoEm: this.agora().toISOString() })
         this.avisar(colecao)
         return { itens: local, conflitos: [...conflitos.values()], mesclagens }
@@ -161,7 +170,15 @@ export class RepositorioDados {
   }
 
   private async lerDoGithub<T>(colecao: string): Promise<CopiaColecao<T>> {
+    const gravacoesAntes = this.gravacoes.get(colecao)
     const arquivo = await lerArquivo(this.conexao, caminhoColecao(colecao), this.fetchFn)
+    // Leitura mais velha que a última gravação deste aparelho: não pode apagar da tela o que acabou de ser salvo.
+    const substituidaEm = arquivo ? this.substituidas.get(`${colecao}:${arquivo.sha}`) : undefined
+    const atrasada =
+      this.gravacoes.get(colecao) !== gravacoesAntes ||
+      (substituidaEm !== undefined && this.agora().getTime() - substituidaEm < JANELA_ATRASO_MS)
+    const guardada = atrasada ? this.cache.obter<T>(colecao) : null
+    if (guardada) return guardada
     const copia: CopiaColecao<T> = {
       itens: arquivo ? interpretar<T>(arquivo.conteudo) : [],
       sha: arquivo?.sha ?? null,
